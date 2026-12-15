@@ -14,18 +14,16 @@ This guide explains how to train the 4 required classifiers for next-day rainfal
 
 ## Training Methods
 
+The committed models and `results/model_results.json` are authoritative release artifacts. Reproduction does not overwrite these files: the script and notebook write new artifacts under `models/reproduction/` and `results/reproduction/`.
+
 ### Method 1: Google Colab (Recommended)
 
 **Why**: No local installation needed, free GPU/CPU, pre-installed dependencies
 
 **Steps**:
-1. Go to [https://colab.research.google.com/](https://colab.research.google.com/)
-2. Upload `notebooks/model_training_colab.ipynb`
-3. Run all cells (Runtime → Run all)
-4. Wait ~1-2 minutes for completion
-5. Download results from Files panel:
-   - `results/model_results.json`
-   - `models/*.pkl` (trained models)
+1. Open `notebooks/model_training_colab.ipynb`
+2. Run the cells to reproduce the experiment
+3. Find the new artifacts in `results/reproduction/` and `models/reproduction/`
 
 **Colab automatically**:
 - Clones the repository
@@ -37,19 +35,21 @@ This guide explains how to train the 4 required classifiers for next-day rainfal
 ### Method 2: Local Python Script
 
 **Requirements**:
-```bash
-pip install scikit-learn pandas numpy joblib
+Install the pinned environment from the repository root with Python 3.12.10:
+```powershell
+uv python install 3.12.10
+uv venv --python 3.12.10 .venv
+uv pip install --python .venv\Scripts\python.exe -r requirements-dev.txt
 ```
 
 **Run**:
-```bash
-cd rainsense-ai
-python src/train_models.py
+```powershell
+.venv\Scripts\python.exe src\train_models.py
 ```
 
 **Output**:
-- `results/model_results.json` - All metrics
-- `models/*.pkl` - Trained model files
+- `results/reproduction/model_results.json` - Reproduced metrics
+- `models/reproduction/*.pkl` - Reproduced model files
 
 ## Models Trained
 
@@ -72,6 +72,7 @@ python src/train_models.py
 **Configuration**:
 - Assumption: Features follow Gaussian distribution
 - Sample weights: Balanced (address imbalance)
+- Output: Class estimates are not calibrated operational probabilities
 
 **When it performs well**:
 - Features relatively independent
@@ -95,7 +96,7 @@ python src/train_models.py
 ### 4. Multi-Layer Perceptron (Neural Network)
 
 **Configuration**:
-- Architecture: 6 → 64 → 32 → 2
+- Architecture: 6 → 64 → 32 → 1 binary output unit (two classes)
 - Hidden layers: 2 (64, 32 neurons)
 - Activation: ReLU
 - Optimizer: Adam
@@ -120,15 +121,17 @@ df = pd.read_csv('data/processed/rainfall_classification_v2.csv')
 # Target: NEXT_DAY_RAIN (0 or 1)
 ```
 
-### 2. Chronological Split (70/15/15)
+### 2. Chronological Split and Boundary Purging
 
 **Critical**: Weather data must NOT be randomly shuffled
 
 ```
-Train:      2,695 samples (1957-2001)
-Validation:   577 samples (2001-2017)
-Test:         578 samples (2017-2026)
+Train:      2,694 samples (1957-07-01 to 2010-06-11)
+Validation:   576 samples (2010-06-17 to 2013-01-14)
+Test:         578 samples (2013-01-16 to 2026-12-06)
 ```
+
+The nominal 70% and 85% cut points each fall after an observation whose target is the next partition's first observation date. Those two rows are purged; the final sample counts are 2,694 / 576 / 578 (3,848 total). The split code checks the next-calendar-day target end against the following partition's first date.
 
 **Verification**:
 - Train dates < Validation dates < Test dates
@@ -140,21 +143,21 @@ Test:         578 samples (2017-2026)
 #### Baseline 1: Majority Class
 - **Strategy**: Always predict "no rain"
 - **Purpose**: Minimum acceptable performance
-- **Expected F1**: ~0.00 (predicts no rain, misses all rain)
+- **Validation rain F1**: 0.0000
 
 #### Baseline 2: Rainfall Persistence
 - **Strategy**: If raining today, predict rain tomorrow
 - **Purpose**: Naive temporal baseline
-- **Expected F1**: 0.05-0.15 (some correlation exists)
+- **Validation rain F1**: 0.3262
 
-**All ML models must outperform both baselines**
+The saved validation results are compared with both baselines. Not every classifier beats every baseline on every metric.
 
 ### 4. Model Training
 
-Each model trained on training set (2,695 samples) with:
+Each model is trained on the training partition (2,694 samples) with:
 - Class imbalance handling
 - Proper preprocessing (scaling for SVM/MLP)
-- Validation monitoring (MLP early stopping)
+- MLP early stopping uses an internal holdout from training; the separate validation partition remains reserved for model selection
 
 ### 5. Model Selection
 
@@ -165,7 +168,7 @@ Each model trained on training set (2,695 samples) with:
 - Critical for imbalanced classes (8% rain)
 - Rain class is the positive class (more important)
 
-**Not accuracy**: 92% accuracy achieved by always predicting "no rain"
+**Not accuracy**: the validation majority-class baseline reaches 89.24% accuracy while detecting no rain events.
 
 ### 6. Test Evaluation
 
@@ -223,31 +226,21 @@ No-rain days: ~92% (3,548/3,850)
 - Must use balanced class weights
 - Focus on rain class performance
 
-## Expected Results Range
+## Actual Results
 
-Based on similar rainfall prediction studies:
-
-| Metric | Baseline | Expected ML Range | Good Performance |
-|--------|----------|-------------------|------------------|
-| Accuracy | 0.92 | 0.70-0.90 | > 0.80 |
-| Precision (Rain) | 0.00-0.10 | 0.10-0.40 | > 0.25 |
-| Recall (Rain) | 0.00-0.20 | 0.20-0.60 | > 0.40 |
-| F1 (Rain) | 0.00-0.15 | 0.15-0.45 | > 0.30 |
-
-**Note**: Rainfall prediction is inherently difficult (chaotic system)
-Modest improvements over baseline are scientifically valuable
+Use the authoritative values in `results/model_results.json` and the complete comparison in `docs/ACADEMIC_REPORT.md`. The selected model's test metrics are accuracy 0.8253, precision 0.2826, recall 0.4262 and F1 0.3399. Do not substitute expected ranges for measured results.
 
 ## Output Files
 
-### results/model_results.json
+### results/reproduction/model_results.json
 
 ```json
 {
-  "timestamp": "2026-12-15T...",
+  "timestamp": "generated when the reproduction run is executed",
   "dataset": {
     "total_samples": 3850,
-    "train_samples": 2695,
-    "val_samples": 577,
+    "train_samples": 2694,
+    "val_samples": 576,
     "test_samples": 578
   },
   "baselines": [...],
@@ -267,16 +260,16 @@ Modest improvements over baseline are scientifically valuable
 
 ### models/ directory
 
-- `decision_tree.pkl` - Trained Decision Tree
-- `gaussian_nb.pkl` - Trained Gaussian NB
-- `svm_pipeline.pkl` - SVM with StandardScaler
-- `mlp_pipeline.pkl` - MLP with StandardScaler
-- `best_model.pkl` - Selected best performer
+- `models/reproduction/decision_tree.pkl` - Reproduced Decision Tree
+- `models/reproduction/gaussian_nb.pkl` - Reproduced Gaussian NB
+- `models/reproduction/svm_pipeline.pkl` - Reproduced SVM with StandardScaler
+- `models/reproduction/mlp_pipeline.pkl` - Reproduced MLP with StandardScaler
+- `models/reproduction/best_model.pkl` - Selected reproduction model
 
 **Loading a model**:
 ```python
 import joblib
-model = joblib.load('models/best_model.pkl')
+model = joblib.load('models/reproduction/best_model.pkl')
 prediction = model.predict([[tmax, tmin, temp_range, prcp, season_sin, season_cos]])
 ```
 
@@ -285,8 +278,10 @@ prediction = model.predict([[tmax, tmin, temp_range, prcp, season_sin, season_co
 ### "Module not found: sklearn"
 
 **On local machine**:
-```bash
-pip install scikit-learn pandas numpy joblib
+```powershell
+uv python install 3.12.10
+uv venv --python 3.12.10 .venv
+uv pip install --python .venv\Scripts\python.exe -r requirements-dev.txt
 ```
 
 **On Colab**: Already installed, restart runtime if needed
@@ -305,9 +300,7 @@ pip install scikit-learn pandas numpy joblib
 
 ### Low F1 scores
 
-**Expected**: Rain prediction is difficult (8% base rate)
-**Acceptable**: Any F1 > 0.15 beats baseline
-**Good**: F1 > 0.30 is strong performance
+Compare with the committed validation and test metrics; do not treat an unmeasured threshold as an expected result.
 
 ## Next Steps After Training
 

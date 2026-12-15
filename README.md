@@ -13,6 +13,8 @@ RainSense AI is a reproducible academic classifier for Lahore, Pakistan. It uses
 - Date range: **1957-07-01 to 2026-12-06**
 - Class distribution: **3,548 no-rain / 302 rain**
 - Chronological partitions: **2,694 train / 576 validation / 578 test**
+- Partition boundary rows purged: **2** (next-day labels do not cross partitions)
+- NOAA data funnel: **16,299 dates → 6,244 complete days → 3,850 eligible samples → 3,848 experimental samples**
 - Selected model: **Gaussian Naive Bayes**
 - Test accuracy: **0.8253**
 - Test precision: **0.2826**
@@ -29,13 +31,15 @@ RainSense AI is a reproducible academic classifier for Lahore, Pakistan. It uses
 | Multi-Layer Perceptron | 0.8906 | 0.4545 | 0.0806 | 0.1370 |
 
 The Gaussian Naive Bayes pipeline was selected using validation rainfall F1. The test confusion matrix is `[[451,66],[35,26]]`: true negatives, false positives, false negatives and true positives.
+SVM inference reports its actual decision margin; it does not invent a probability. All classifier scores are research outputs, not calibrated operational forecast probabilities.
 
 ## Run locally
 
 ```powershell
-python -m venv .venv
-.\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt
-.\\.venv\\Scripts\\python.exe app.py
+uv python install 3.12.10
+uv venv --python 3.12.10 .venv
+uv pip install --python .venv\\Scripts\\python.exe -r requirements.txt
+.venv\\Scripts\\python.exe app.py
 ```
 
 Open `http://127.0.0.1:5000`.
@@ -43,12 +47,13 @@ Open `http://127.0.0.1:5000`.
 Tests:
 
 ```powershell
-.\\.venv\\Scripts\\python.exe -m pytest -q
+uv pip install --python .venv\\Scripts\\python.exe -r requirements-dev.txt
+.venv\\Scripts\\python.exe -m pytest -q
 ```
 
 ## Reproduction
 
-The application and analysis notebook consume committed artifacts. They do not retrain models or recollect weather data.
+The application and artifact-inspection notebook consume committed artifacts. They do not retrain models or recollect weather data. The separate training script and Colab notebook reproduce the experiment into `results/reproduction/` and `models/reproduction/`, preserving the committed evaluation and models.
 
 - Dataset: `data/processed/rainfall_classification_v2.csv`
 - Trained models: `models/*.pkl`
@@ -57,6 +62,7 @@ The application and analysis notebook consume committed artifacts. They do not r
 - Artifact notebook: `notebooks/rainfall_analysis_executed.ipynb`
 - Audit: `docs/AUDIT_REPORT.md`
 - Training guide: `docs/TRAINING_GUIDE.md`
+- Academic report: `docs/ACADEMIC_REPORT.md`
 
 ## API
 
@@ -68,6 +74,7 @@ The application and analysis notebook consume committed artifacts. They do not r
 - `GET /api/models`
 - `POST /api/predict`
 - `POST /api/predict-test`
+- `POST /api/experiment` — compare all four saved models on one held-out observation and inspect model-specific evidence
 
 ## Interface previews
 
@@ -81,7 +88,7 @@ The application and analysis notebook consume committed artifacts. They do not r
 
 ## Deployment
 
-The repository includes a minimal `vercel.json` Flask route configuration. Deployment is prepared but not published or verified on Vercel. Use the pinned `requirements.txt` environment, especially scikit-learn `1.6.1`, to preserve compatibility with the committed model pipelines.
+The repository includes a minimal `vercel.json` Flask route configuration and a Python 3.12.10 runtime pin. `requirements.txt` contains only the Flask and model runtime packages; notebook, plotting and test tools are in `requirements-dev.txt`. The committed model pipelines require scikit-learn `1.6.1`. Deployment is prepared but has not been published or verified on Vercel.
 
 ## Application
 
@@ -99,4 +106,4 @@ Original SVG branding and reusable responsive components are included. The dashb
 
 ## Sources and limitations
 
-Primary data: [NOAA GHCN-Daily](https://www.ncei.noaa.gov/pub/data/ghcn/daily/) station `PK000041640`, DOI [10.7289/V5D21VHZ](https://doi.org/10.7289/V5D21VHZ). This system is a historical-weather research classifier, not an operational forecast. Model persistence compatibility and class imbalance should be considered before academic or operational reuse.
+Primary data: [NOAA GHCN-Daily](https://www.ncei.noaa.gov/pub/data/ghcn/daily/) station `PK000041640`, DOI [10.7289/V5D21VHZ](https://doi.org/10.7289/V5D21VHZ). See the [academic report](docs/ACADEMIC_REPORT.md) for methodology, full validation evidence, held-out test results, references and limitations. This is a historical-weather research classifier, not a live operational forecast; annual precipitation sums reflect incomplete observation coverage.

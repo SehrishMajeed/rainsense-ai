@@ -7,7 +7,7 @@ import numpy as np
 import json
 import time
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
 
 # Check imports
 try:
@@ -35,13 +35,13 @@ class ModelTrainer:
     """Trains and evaluates rainfall prediction models"""
     
     def __init__(self, data_path="data/processed/rainfall_classification_v2.csv",
-                 results_dir="results", models_dir="models"):
+                 results_dir="results/reproduction", models_dir="models/reproduction"):
         self.data_path = Path(data_path)
         self.results_dir = Path(results_dir)
         self.models_dir = Path(models_dir)
         
-        self.results_dir.mkdir(exist_ok=True)
-        self.models_dir.mkdir(exist_ok=True)
+        self.results_dir.mkdir(parents=True, exist_ok=True)
+        self.models_dir.mkdir(parents=True, exist_ok=True)
         
         self.feature_cols = ['TMAX', 'TMIN', 'TEMP_RANGE', 'PRCP', 'SEASON_SIN', 'SEASON_COS']
         self.target_col = 'NEXT_DAY_RAIN'
@@ -75,24 +75,28 @@ class ModelTrainer:
         return X, y, dates
     
     def chronological_split(self, X, y, dates):
-        """Split data chronologically (70/15/15)"""
-        print("\nChronological split (70/15/15)...")
+        """Create chronological 70/15/15 splits with boundary-target purging."""
+        print("\nChronological split with next-day target boundary purging...")
         
         n = len(X)
-        train_end = int(0.70 * n)
-        val_end = int(0.85 * n)
+        train_cut = int(0.70 * n)
+        test_cut = int(0.85 * n)
+        train_end = train_cut - 1
+        val_start = train_cut
+        val_end = test_cut - 1
+        test_start = test_cut
         
         X_train = X[:train_end]
         y_train = y[:train_end]
         dates_train = dates[:train_end]
         
-        X_val = X[train_end:val_end]
-        y_val = y[train_end:val_end]
-        dates_val = dates[train_end:val_end]
+        X_val = X[val_start:val_end]
+        y_val = y[val_start:val_end]
+        dates_val = dates[val_start:val_end]
         
-        X_test = X[val_end:]
-        y_test = y[val_end:]
-        dates_test = dates[val_end:]
+        X_test = X[test_start:]
+        y_test = y[test_start:]
+        dates_test = dates[test_start:]
         
         print(f"  Train: {len(X_train)} samples ({dates_train[0]} to {dates_train[-1]})")
         print(f"    Rain: {y_train.sum()} ({100*y_train.mean():.2f}%)")
@@ -103,10 +107,15 @@ class ModelTrainer:
         print(f"  Test:  {len(X_test)} samples ({dates_test[0]} to {dates_test[-1]})")
         print(f"    Rain: {y_test.sum()} ({100*y_test.mean():.2f}%)")
         
-        # Verify no overlap
-        assert dates_train[-1] < dates_val[0], "Train/val overlap!"
-        assert dates_val[-1] < dates_test[0], "Val/test overlap!"
-        print("  ✓ No temporal leakage between splits")
+        train_target_end = datetime.strptime(dates_train[-1], "%Y-%m-%d").date() + timedelta(days=1)
+        val_target_end = datetime.strptime(dates_val[-1], "%Y-%m-%d").date() + timedelta(days=1)
+        val_start_date = datetime.strptime(dates_val[0], "%Y-%m-%d").date()
+        test_start_date = datetime.strptime(dates_test[0], "%Y-%m-%d").date()
+        assert train_target_end < val_start_date, "A training target reaches the validation period!"
+        assert val_target_end < test_start_date, "A validation target reaches the test period!"
+        assert len(X_train) + len(X_val) + len(X_test) == n - 2
+        print(f"  Purged boundary rows: {dates[train_end]} and {dates[val_end]}")
+        print("  ✓ Next-day target dates remain before the following partition")
         
         return (X_train, y_train, dates_train,
                 X_val, y_val, dates_val,
@@ -401,6 +410,8 @@ class ModelTrainer:
         
         # Test evaluation
         best_test_pred = models_results[best_name]['test_predictions']
+        for result in models_results.values():
+            result.pop('test_predictions')
         test_results = self.evaluate_test(best_val_results['model'], y_test, best_test_pred)
         
         # Compile results
@@ -409,6 +420,8 @@ class ModelTrainer:
             'dataset': {
                 'path': str(self.data_path),
                 'total_samples': len(X),
+                'experimental_samples': len(X_train) + len(X_val) + len(X_test),
+                'purged_boundary_samples': len(X) - len(X_train) - len(X_val) - len(X_test),
                 'train_samples': len(X_train),
                 'val_samples': len(X_val),
                 'test_samples': len(X_test),
