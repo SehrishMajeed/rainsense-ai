@@ -9,6 +9,7 @@ from flask import Flask, jsonify, render_template, request
 
 ROOT = Path(__file__).resolve().parent
 APP = Flask(__name__)
+app = APP
 
 FEATURES = ["TMAX", "TMIN", "TEMP_RANGE", "PRCP", "SEASON_SIN", "SEASON_COS"]
 MODEL_FILES = {

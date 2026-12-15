@@ -4,10 +4,15 @@ from pathlib import Path
 import pandas as pd
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_score, recall_score
 
-from app import APP, FEATURES, MODEL_ORDER, TEST_START
+from app import APP, FEATURES, MODEL_ORDER, TEST_START, app
 from src.train_models import ModelTrainer
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_vercel_app_export_preserves_existing_app_reference():
+    assert app is APP
+    assert app.test_client().get("/api/health").status_code == 200
 
 
 def test_data_gate_and_artifacts():
