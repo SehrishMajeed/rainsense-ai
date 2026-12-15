@@ -73,6 +73,8 @@ The application and analysis notebook consume committed artifacts. They do not r
 
 ![RainSense overview](assets/overview-desktop.png)
 
+![RainSense atmospheric overview](assets/overview-motion-desktop.png)
+
 ![RainSense prediction studio](assets/predict-mobile.png)
 
 ![RainSense data explorer](assets/explore-mobile.png)
@@ -90,6 +92,8 @@ The application is organized around five clear destinations:
 - **Explore** — genuine weather patterns, class balance and held-out observations
 - **Research** — plain-English model comparison and scientific evidence
 - **About** — methodology, NOAA source, limitations and reproducibility
+
+The experience uses restrained GSAP and ScrollTrigger entrances, an atmospheric node field, genuine Chart.js visualizations and clearly labeled educational algorithm illustrations. Motion respects the user's reduced-motion preference.
 
 Original SVG branding and reusable responsive components are included. The dashboard uses Chart.js and Lucide from licensed CDNs.
 

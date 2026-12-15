@@ -41,10 +41,11 @@ All Python dependencies are standard open-source libraries:
 - **License**: BSD 3-Clause License
 - **Usage**: Reference for classifier implementations and best practices
 
-## Frontend Libraries (Planned)
+## Frontend Libraries
 
 - **Chart.js** - Data visualization (MIT License)
 - **Lucide Icons** - Icon set (ISC License)
+- **GSAP** - Motion and selective scroll-trigger choreography (Standard license; see greensock.com/licensing)
 
 ## Notes
 

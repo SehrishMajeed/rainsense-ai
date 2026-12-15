@@ -97,3 +97,24 @@ def test_executed_notebook_does_not_retrain():
     )
     assert ".fit(" not in sources
     assert "retrain" not in sources.lower()
+
+
+def test_corrected_partitions_and_authoritative_metrics():
+    results = json.loads((ROOT / "results" / "model_results.json").read_text())
+    assert results["dataset"]["train_samples"] == 2694
+    assert results["dataset"]["val_samples"] == 576
+    assert results["dataset"]["test_samples"] == 578
+    assert results["best_model"]["name"] == "Gaussian Naive Bayes"
+    assert results["best_model"]["test"]["test_f1"] == 0.33986928104575165
+
+
+def test_training_notebook_has_one_split_block():
+    notebook = json.loads(
+        (ROOT / "notebooks" / "model_training_colab.ipynb").read_text(encoding="utf-8")
+    )
+    sources = "\n".join(
+        "".join(cell.get("source", []))
+        for cell in notebook["cells"]
+        if cell["cell_type"] == "code"
+    )
+    assert sources.count("train_end = int(0.70 * n)") == 1

@@ -184,6 +184,9 @@ Next-day rainfall prediction using machine learning and neural networks with aut
 - [x] Desktop, tablet and mobile screenshots captured
 - [x] Manual and held-out prediction interactions verified in the browser
 - [x] 1440px desktop, 768px tablet and 390px mobile interfaces visually verified
+- [x] Atmospheric data-story, pipeline and algorithm visualizations implemented
+- [x] GSAP entrance and scroll storytelling implemented with reduced-motion support
+- [x] Notebook partition and duplicate-split checks passed
 - [x] Gaussian Naive Bayes held-out and manual inference verified
 - [x] Desktop and 390px mobile browser layouts verified
 - [x] Browser console/request failures: none
