@@ -1,0 +1,22 @@
+{
+  "station_id": "PK000041640",
+  "station_name": "Lahore, Pakistan",
+  "source_url": "https://www.ncei.noaa.gov/pub/data/ghcn/daily/gsn/PK000041640.dly",
+  "retrieval_timestamp": "2026-12-15T21:54:01.877064",
+  "sha256_checksum": "45893252c6e8d556f554c0d81c354a3d01d83fff4f10156e6a04ce4b94d4c201",
+  "record_count": 16299,
+  "date_range": {
+    "start": "1957-07-01",
+    "end": "2026-12-09"
+  },
+  "elements": {
+    "PRCP": "Precipitation (tenths of mm)",
+    "TMAX": "Maximum temperature (tenths of degrees C)",
+    "TMIN": "Minimum temperature (tenths of degrees C)"
+  },
+  "dataset_doi": "10.7289/V5D21VHZ",
+  "methodology_paper": {
+    "citation": "Menne et al. (2012), An Overview of the Global Historical Climatology Network-Daily Database",
+    "doi": "10.1175/JTECH-D-11-00103.1"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "dataset": "RainSense AI - Rainfall Classification",
+  "source": "NOAA GHCN-Daily, Station PK000041640 (Lahore, Pakistan)",
+  "features": {
+    "TMAX": "Maximum temperature (\u00b0C)",
+    "TMIN": "Minimum temperature (\u00b0C)",
+    "TEMP_RANGE": "Temperature range (TMAX - TMIN) (\u00b0C)",
+    "PRCP": "Current day precipitation (mm)",
+    "PRCP_PREV_1": "Previous day precipitation (mm)",
+    "PRCP_3DAY_SUM": "3-day rolling precipitation sum (mm)",
+    "PRCP_7DAY_SUM": "7-day rolling precipitation sum (mm)",
+    "SEASON_SIN": "Seasonal sine encoding (day of year)",
+    "SEASON_COS": "Seasonal cosine encoding (day of year)"
+  },
+  "target": {
+    "name": "NEXT_DAY_RAIN",
+    "type": "binary",
+    "classes": {
+      "0": "No measurable rain (precipitation < 0.1mm)",
+      "1": "Rain (precipitation >= 0.1mm)"
+    }
+  },
+  "preprocessing": {
+    "missing_values": "Removed (only dates with complete PRCP, TMAX, TMIN)",
+    "date_gaps": "Removed (only consecutive dates for valid lag features)",
+    "unit_conversion": "NOAA tenths \u2192 actual units (\u00b0C for temp, mm for precip)",
+    "temporal_alignment": "Verified no future information leakage"
+  },
+  "statistics": {
+    "total_samples": 2666,
+    "date_range": {
+      "start": "1957-07-09",
+      "end": "2026-12-06"
+    },
+    "class_distribution": {
+      "rain": 207,
+      "no_rain": 2459,
+      "rain_percentage": 7.76
+    },
+    "feature_names": [
+      "TMAX",
+      "TMIN",
+      "TEMP_RANGE",
+      "PRCP",
+      "PRCP_PREV_1",
+      "PRCP_3DAY_SUM",
+      "PRCP_7DAY_SUM",
+      "SEASON_SIN",
+      "SEASON_COS",
+      "NEXT_DAY_RAIN"
+    ],
+    "target_variable": "NEXT_DAY_RAIN",
+    "positive_class": "Rain (NEXT_DAY_RAIN=1, precipitation >= 0.1mm)",
+    "negative_class": "No Rain (NEXT_DAY_RAIN=0, precipitation < 0.1mm)"
+  }
+}
