@@ -69,9 +69,29 @@ The application and analysis notebook consume committed artifacts. They do not r
 - `POST /api/predict`
 - `POST /api/predict-test`
 
-## Frontend
+## Interface previews
 
-The dashboard provides Overview, Data Explorer, Model Lab, Prediction Studio and Methodology sections. It includes original SVG branding, responsive layouts, annual precipitation and class charts, test metric visualizations, confusion matrices, held-out historical observations and real prediction inference.
+![RainSense overview](assets/overview-desktop.png)
+
+![RainSense prediction studio](assets/predict-mobile.png)
+
+![RainSense data explorer](assets/explore-mobile.png)
+
+## Deployment
+
+The repository includes a minimal `vercel.json` Flask route configuration. Deployment is prepared but not published or verified on Vercel. Use the pinned `requirements.txt` environment, especially scikit-learn `1.6.1`, to preserve compatibility with the committed model pipelines.
+
+## Application
+
+The application is organized around five clear destinations:
+
+- **Overview** — the product purpose, prediction action and research credibility
+- **Predict** — simple weather inputs, real historical examples and model prediction
+- **Explore** — genuine weather patterns, class balance and held-out observations
+- **Research** — plain-English model comparison and scientific evidence
+- **About** — methodology, NOAA source, limitations and reproducibility
+
+Original SVG branding and reusable responsive components are included. The dashboard uses Chart.js and Lucide from licensed CDNs.
 
 ## Sources and limitations
 

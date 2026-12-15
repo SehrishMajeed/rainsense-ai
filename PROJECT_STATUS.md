@@ -179,7 +179,11 @@ Next-day rainfall prediction using machine learning and neural networks with aut
 ## Verified Application Milestones
 
 - [x] Flask application serves the dashboard and prediction APIs
-- [x] Six focused application tests pass
+- [x] Focused application tests pass
+- [x] Product-first interface redesigned around Overview, Predict, Explore, Research and About
+- [x] Desktop, tablet and mobile screenshots captured
+- [x] Manual and held-out prediction interactions verified in the browser
+- [x] 1440px desktop, 768px tablet and 390px mobile interfaces visually verified
 - [x] Gaussian Naive Bayes held-out and manual inference verified
 - [x] Desktop and 390px mobile browser layouts verified
 - [x] Browser console/request failures: none
