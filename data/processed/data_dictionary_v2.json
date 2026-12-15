@@ -1,0 +1,59 @@
+{
+  "dataset": "RainSense AI - Rainfall Classification (V2 - Simplified)",
+  "version": "2.0",
+  "source": "NOAA GHCN-Daily, Station PK000041640 (Lahore, Pakistan)",
+  "features": {
+    "TMAX": "Maximum temperature (\u00b0C) - current day",
+    "TMIN": "Minimum temperature (\u00b0C) - current day",
+    "TEMP_RANGE": "Temperature range (TMAX - TMIN) (\u00b0C) - current day",
+    "PRCP": "Precipitation (mm) - current day",
+    "SEASON_SIN": "Seasonal sine encoding (day of year)",
+    "SEASON_COS": "Seasonal cosine encoding (day of year)"
+  },
+  "target": {
+    "name": "NEXT_DAY_RAIN",
+    "type": "binary",
+    "classes": {
+      "0": "No measurable rain (next-day precipitation < 0.1mm)",
+      "1": "Rain (next-day precipitation >= 0.1mm)"
+    },
+    "definition": "Next-calendar-day precipitation >= 0.1mm threshold"
+  },
+  "preprocessing": {
+    "missing_values": "Removed (only dates with complete PRCP, TMAX, TMIN)",
+    "next_day_requirement": "Removed dates without valid next-calendar-day PRCP",
+    "unit_conversion": "NOAA tenths \u2192 actual units (\u00b0C for temp, mm for precip)",
+    "temporal_integrity": "Verified - no future information leakage",
+    "threshold_definition": "NOAA GHCN-Daily uses 0.1mm as measurable precipitation",
+    "simplification": "Removed historical lag features to maximize sample count"
+  },
+  "statistics": {
+    "total_samples": 3850,
+    "date_range": {
+      "start": "1957-07-01",
+      "end": "2026-12-06",
+      "span_years": 69.4318959616701
+    },
+    "class_distribution": {
+      "rain": 302,
+      "no_rain": 3548,
+      "rain_percentage": 7.84
+    },
+    "rain_statistics": {
+      "min_mm": 0.3,
+      "max_mm": 110.5,
+      "mean_mm": 10.1
+    },
+    "feature_names": [
+      "TMAX",
+      "TMIN",
+      "TEMP_RANGE",
+      "PRCP",
+      "SEASON_SIN",
+      "SEASON_COS"
+    ],
+    "target_variable": "NEXT_DAY_RAIN",
+    "positive_class": "Rain (NEXT_DAY_RAIN=1, next-day precipitation >= 0.1mm)",
+    "negative_class": "No Rain (NEXT_DAY_RAIN=0, next-day precipitation < 0.1mm)"
+  }
+}

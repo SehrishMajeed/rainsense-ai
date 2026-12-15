@@ -22,28 +22,31 @@ Next-day rainfall prediction using machine learning and neural networks with aut
   - Raw observations: 16,299 unique dates
   - Complete observations (PRCP+TMAX+TMIN): 6,244
 
-### Phase 3: Preprocessing ✅
-- [x] **Classification dataset created**
-  - Total samples: **2,666** ✅ (exceeds minimum 1,500, target was 5,000+)
-  - Date range: 1957-07-09 to 2026-12-06 (69+ years)
-  - Rain days: 207 (7.76%)
-  - No-rain days: 2,459 (92.24%)
+### Phase 3: Preprocessing ✅ AUDITED & VERIFIED
+- [x] **Classification dataset created (V2 - Audited)**
+  - Total samples: **3,850** ✅ (257% of minimum, 77% of target 5,000)
+  - Date range: 1957-07-01 to 2026-12-06 (69.4 years)
+  - Rain days: 302 (7.84%)
+  - No-rain days: 3,548 (92.16%)
+  - Rain when present: 0.3-110.5mm (mean: 10.1mm)
   
-- [x] **Features engineered**:
+- [x] **Features engineered (simplified for maximum samples)**:
   - TMAX, TMIN, TEMP_RANGE (temperature features)
   - PRCP (current day precipitation)
-  - PRCP_PREV_1 (previous day)
-  - PRCP_3DAY_SUM, PRCP_7DAY_SUM (rolling sums)
   - SEASON_SIN, SEASON_COS (seasonal encoding)
+  - *Removed historical lags to avoid losing samples to data gaps*
   
-- [x] **Target variable**: NEXT_DAY_RAIN (1 if next day >= 0.1mm, else 0)
+- [x] **Target variable**: NEXT_DAY_RAIN (1 if next-calendar-day >= 0.1mm, else 0)
 
-- [x] **Data quality assurance**:
-  - No future information leakage
-  - Proper temporal alignment
-  - Missing values handled correctly
-  - Unit conversion verified (tenths → actual units)
-  - Provenance documented
+- [x] **Data integrity audit completed**:
+  - ✓ Unit conversions verified against NOAA documentation
+  - ✓ Next-day labels verified (all 3,850 samples)
+  - ✓ No future information leakage confirmed
+  - ✓ Proper temporal alignment (next-calendar-day)
+  - ✓ Missing values never treated as zero
+  - ✓ No date gaps bridged
+  - ✓ Precipitation threshold: 0.1mm per NOAA standard
+  - ✓ Provenance fully documented
 
 ### Phase 4: Model Training ⏳ NEXT
 - [ ] Train Decision Tree Classifier
@@ -91,10 +94,16 @@ Next-day rainfall prediction using machine learning and neural networks with aut
 ## Validation Gates
 
 ### ✅ GATE 1: Minimum Data Requirement
-**Status**: PASSED
+**Status**: PASSED (AUDITED & VERIFIED)
 - Required: 1,500 genuine samples
-- Achieved: 2,666 samples (177% of minimum)
-- Quality: Authentic NOAA observations with proper provenance
+- Achieved: 3,850 samples (257% of minimum, 77% of target 5,000)
+- Quality: Authentic NOAA observations with:
+  - Complete provenance documentation
+  - Verified unit conversions
+  - Verified next-day labels (all 3,850 samples)
+  - No temporal leakage
+  - No missing data treated as zero
+  - No date gaps bridged
 
 ### ⏳ GATE 2: Model Training
 **Status**: PENDING
