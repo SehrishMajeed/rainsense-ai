@@ -88,7 +88,7 @@ The application and artifact-inspection notebook consume committed artifacts. Th
 
 ## Deployment
 
-The repository includes a `vercel.json` Flask route configuration, a Vercel-supported `.python-version` pin at Python 3.12, and a lowercase `app` WSGI export in `app.py` (aliased to the existing `APP` instance for test and application compatibility). `requirements.txt` contains only the Flask and model runtime packages; notebook, plotting and test tools are in `requirements-dev.txt`. The committed model pipelines require scikit-learn `1.6.1`. Deployment must be verified against the linked Vercel project after pushing.
+The [live Vercel deployment](https://rainsense-ai.vercel.app/) uses the repository's `vercel.json` Flask route configuration, Vercel-supported `.python-version` pin at Python 3.12, and lowercase `app` WSGI export in `app.py` (aliased to the existing `APP` instance for test and application compatibility). `requirements.txt` contains only the Flask and model runtime packages; notebook, plotting and test tools are in `requirements-dev.txt`. The committed model pipelines require scikit-learn `1.6.1`. The deployment was verified against the live health, model-list, dataset and prediction APIs after the entrypoint fix.
 
 ## Application
 
