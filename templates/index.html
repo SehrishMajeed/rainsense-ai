@@ -20,17 +20,17 @@
       <span><strong>RainSense</strong><small>AI RESEARCH</small></span>
     </a>
     <nav>
-      <button class="nav-link active" data-section="overview" type="button"><i data-lucide="layout-dashboard"></i><span>Overview</span></button>
-      <button class="nav-link" data-section="predict" type="button"><i data-lucide="cloud-rain"></i><span>Predict</span></button>
-      <button class="nav-link" data-section="explore" type="button"><i data-lucide="chart-no-axes-combined"></i><span>Explore</span></button>
-      <button class="nav-link" data-section="research" type="button"><i data-lucide="microscope"></i><span>Research</span></button>
-      <button class="nav-link" data-section="about" type="button"><i data-lucide="circle-help"></i><span>About</span></button>
+      <button class="nav-link active" data-section="overview" type="button" aria-label="Overview" aria-current="page"><i data-lucide="layout-dashboard"></i><span>Overview</span></button>
+      <button class="nav-link" data-section="predict" type="button" aria-label="Predict"><i data-lucide="cloud-rain"></i><span>Predict</span></button>
+      <button class="nav-link" data-section="explore" type="button" aria-label="Explore"><i data-lucide="chart-no-axes-combined"></i><span>Explore</span></button>
+      <button class="nav-link" data-section="research" type="button" aria-label="Research"><i data-lucide="microscope"></i><span>Research</span></button>
+      <button class="nav-link" data-section="about" type="button" aria-label="About"><i data-lucide="circle-help"></i><span>About</span></button>
     </nav>
   </aside>
   <main>
     <header>
       <div><p class="eyebrow">LAHORE WEATHER RESEARCH</p><h1 id="page-title">Overview</h1></div>
-      <div class="header-actions"><span class="status"><b></b>Using real observations</span><button id="theme-button" class="icon-button" type="button" aria-label="Toggle theme"><i data-lucide="sun"></i></button></div>
+      <div class="header-actions"><span class="status"><b></b>Using real observations</span><button id="teacher-demo-button" class="secondary-button teacher-demo-trigger" type="button">Teacher demo</button><button id="theme-button" class="icon-button" type="button" aria-label="Toggle theme"><i data-lucide="sun"></i></button></div>
     </header>
 
     <section id="overview" class="page-section active">
@@ -51,19 +51,26 @@
           <span class="weather-label">Lahore</span>
         </div>
       </div>
-      <div class="pipeline" aria-label="RainSense observation and learning pipeline">
-        <div class="pipeline-stage"><span>01</span><i data-lucide="cloud-sun"></i><strong>Observe</strong><small>NOAA weather</small></div>
+      <div class="pipeline" aria-label="Observe, preprocess, train, compare, and predict">
+        <div class="pipeline-stage"><span>01</span><i data-lucide="cloud-sun"></i><strong>Observe</strong><small>NOAA record</small></div>
         <div class="pipeline-line"><span></span></div>
-        <div class="pipeline-stage"><span>02</span><i data-lucide="sliders-horizontal"></i><strong>Learn</strong><small>Six features</small></div>
+        <div class="pipeline-stage"><span>02</span><i data-lucide="filter"></i><strong>Preprocess</strong><small>Daily features</small></div>
         <div class="pipeline-line"><span></span></div>
-        <div class="pipeline-stage"><span>03</span><i data-lucide="git-compare-arrows"></i><strong>Compare</strong><small>Four models</small></div>
+        <div class="pipeline-stage"><span>03</span><i data-lucide="brain"></i><strong>Train</strong><small>Four classifiers</small></div>
         <div class="pipeline-line"><span></span></div>
-        <div class="pipeline-stage"><span>04</span><i data-lucide="sparkles"></i><strong>Predict</strong><small>Next-day rain</small></div>
+        <div class="pipeline-stage"><span>04</span><i data-lucide="git-compare-arrows"></i><strong>Compare</strong><small>Held-out results</small></div>
+        <div class="pipeline-line"><span></span></div>
+        <div class="pipeline-stage"><span>05</span><i data-lucide="cloud-rain"></i><strong>Predict</strong><small>Next-day label</small></div>
       </div>
+      <article class="data-funnel">
+        <div><p class="eyebrow">FROM WEATHER RECORD TO EXPERIMENT</p><h3>Every step keeps its evidence</h3></div>
+        <div id="data-funnel" class="funnel-stages" aria-live="polite"></div>
+        <details><summary>Why does the sample count shrink?</summary><div id="funnel-exclusions"></div></details>
+      </article>
       <div class="stats" id="dataset-stats"></div>
       <article class="credibility">
         <div><p class="eyebrow">WHY YOU CAN TRUST THE METHOD</p><h3>Built from real Lahore weather history</h3></div>
-        <p>Every result uses the same 3,850 verified observations and four trained classifiers documented in this project.</p>
+        <p>The study uses 3,850 eligible NOAA samples and compares four trained classifiers using chronological partitions.</p>
         <button class="text-button" type="button" data-go="about">See the source and limits <i data-lucide="arrow-right"></i></button>
       </article>
     </section>
@@ -79,10 +86,10 @@
               <select id="historical-select"><option value="">Enter my own weather</option></select>
             </label>
             <div class="form-grid">
-              <label>Observation date<input id="observation-date" name="observation-date" type="date" min="1957-07-01" max="2026-12-06"></label>
-              <label>Maximum temperature<div class="unit-input"><input id="TMAX" name="TMAX" type="number" step="0.1" min="-10" max="50" value="32"><span>°C</span></div></label>
-              <label>Minimum temperature<div class="unit-input"><input id="TMIN" name="TMIN" type="number" step="0.1" min="-10" max="50" value="22"><span>°C</span></div></label>
-              <label>Rainfall today<div class="unit-input"><input id="PRCP" name="PRCP" type="number" step="0.1" min="0" max="307.1" value="0"><span>mm</span></div></label>
+              <label>Observation date<input id="observation-date" name="observation-date" type="date" required></label>
+              <label>Maximum temperature<div class="unit-input"><input id="TMAX" name="TMAX" type="number" step="0.1" min="-10" max="50" value="32" required><span>°C</span></div></label>
+              <label>Minimum temperature<div class="unit-input"><input id="TMIN" name="TMIN" type="number" step="0.1" min="-10" max="50" value="22" required><span>°C</span></div></label>
+              <label>Rainfall today<div class="unit-input"><input id="PRCP" name="PRCP" type="number" step="0.1" min="0" max="307.1" value="0" required><span>mm</span></div></label>
             </div>
             <div class="advanced-control"><button id="advanced-toggle" type="button" aria-expanded="false">Advanced model choice <i data-lucide="chevron-down"></i></button><div id="advanced-fields" hidden><label>Model<select id="model-select"></select></label></div></div>
             <button class="primary-button wide" type="submit"><i data-lucide="sparkles"></i>Make prediction</button>
@@ -91,25 +98,39 @@
         <aside class="prediction-result-card">
           <p class="eyebrow">YOUR RESULT</p>
           <div id="prediction-result" class="result" aria-live="polite">
-            <div class="result-placeholder"><div class="cloud-illustration"><i data-lucide="cloud"></i></div><h3>Ready when you are</h3><p>Add weather observations to see the model's rainfall estimate.</p></div>
+            <div class="result-placeholder"><div class="cloud-illustration"><i data-lucide="cloud"></i></div><h3>Ready when you are</h3><p>Add weather observations to see the model's rain or no-rain classification.</p></div>
           </div>
         </aside>
       </div>
     </section>
 
     <section id="explore" class="page-section">
-      <div class="section-heading"><div><p class="eyebrow">THE WEATHER RECORD</p><h2>Explore 69 years of observations</h2></div><label class="filter-label">Outcome<select id="outcome-filter"><option value="all">All outcomes</option><option value="rain">Rain</option><option value="dry">No rain</option></select></label></div>
+      <div class="section-heading"><div><p class="eyebrow">THE WEATHER RECORD</p><h2>Explore 69 years of observations</h2><p>Coverage is uneven. These are sums from available eligible dates, not complete annual rainfall totals.</p></div><label class="filter-label">Outcome<select id="outcome-filter"><option value="all">All outcomes</option><option value="rain">Rain</option><option value="dry">No rain</option></select></label></div>
       <div class="grid explore-grid">
-        <article><h3>Rainfall recorded by year</h3><canvas id="trendChart"></canvas></article>
+        <article><h3>Observed precipitation in included samples</h3><canvas id="trendChart"></canvas><p class="chart-note">Daily PRCP values are summed only across dates retained for classification; missing days are not filled with zero.</p></article>
         <article><h3>Rain or no rain?</h3><canvas id="classChart"></canvas><div id="class-summary" class="chart-summary"></div></article>
+        <article><h3>Seasonal rain pattern</h3><canvas id="seasonChart"></canvas><p class="chart-note">Share of eligible next-day labels marked rain; sample coverage differs by month.</p></article>
       </div>
       <article><h3>Recent held-out observations</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>High</th><th>Low</th><th>Rain today</th><th>Next day</th></tr></thead><tbody id="sampleRows"></tbody></table></div></article>
     </section>
 
     <section id="research" class="page-section">
       <div class="research-intro"><p class="eyebrow">EVIDENCE, WITHOUT THE JARGON</p><h2>How well did the models work?</h2><p>The result below compares validation performance. The historical weather test is separate.</p></div>
+      <article class="experiment-panel">
+        <div class="section-heading"><div><p class="eyebrow">ONE WEATHER DAY · FOUR REAL CLASSIFIERS</p><h3>Follow one held-out observation</h3><p>Each saved model sees the same NOAA inputs. Compare their predictions with the separately recorded next-day outcome.</p></div><label class="filter-label">Historical test example<select id="experiment-sample"></select></label></div>
+        <button id="run-experiment" class="primary-button" type="button">Run four-model comparison</button>
+        <div id="experiment-result" class="experiment-result" aria-live="polite"></div>
+      </article>
       <div class="grid research-grid">
-        <article><h3>Validation model comparison</h3><canvas id="metricChart"></canvas></article>
+        <article><h3>Validation model comparison</h3>
+          <div class="metric-switch" role="group" aria-label="Choose model comparison metric">
+            <button type="button" data-metric="val_accuracy" aria-pressed="false">Accuracy</button>
+            <button type="button" data-metric="val_precision" aria-pressed="false">Precision</button>
+            <button type="button" data-metric="val_recall" aria-pressed="false">Recall</button>
+            <button type="button" data-metric="val_f1" aria-pressed="true">F1</button>
+          </div>
+          <canvas id="metricChart"></canvas>
+        </article>
         <article><h3>Winning classifier</h3><div id="selected-model"></div></article>
       </div>
       <article><h3>Plain-English model review</h3><div class="table-wrap"><table><thead><tr><th>Model</th><th>Correct overall</th><th>Rain found</th><th>Rain precision</th><th>Rain F1</th></tr></thead><tbody id="modelRows"></tbody></table></div></article>
@@ -140,8 +161,9 @@
             <h4>Neural network</h4>
             <p>Combines six observations through two learned hidden layers.</p>
             <div class="network-illustration" aria-label="Simplified neural network 6 to 64 to 32 to binary output">
-              <div class="network-layer inputs"><b>6</b><span>Inputs</span></div><i></i><div class="network-layer"><b>64</b><span>Hidden</span></div><i></i><div class="network-layer"><b>32</b><span>Hidden</span></div><i></i><div class="network-layer output"><b>2</b><span>Outcome</span></div>
+              <div class="network-layer inputs"><b>6</b><span>Inputs</span></div><i></i><div class="network-layer"><b>64</b><span>Hidden</span></div><i></i><div class="network-layer"><b>32</b><span>Hidden</span></div><i></i><div class="network-layer output"><b>1</b><span>Binary output</span></div>
             </div>
+            <small>One sigmoid output unit separates the two classes.</small>
           </div>
         </div>
       </article>
@@ -151,7 +173,7 @@
     </section>
 
     <section id="about" class="page-section">
-      <div class="about-hero"><p class="eyebrow">ABOUT RAINSENSE AI</p><h2>One research question:<br>did rain come the next day?</h2><p>We pair a full year of current-weather observations with the following day's NOAA record.</p></div>
+      <div class="about-hero"><p class="eyebrow">ABOUT RAINSENSE AI</p><h2>One research question:<br>did rain come the next day?</h2><p>We match each complete observation day with the next calendar day's NOAA precipitation record.</p></div>
       <div class="story-grid">
         <article><span>01</span><h3>Authentic source</h3><p>NOAA GHCN-Daily station PK000041640, with 69 years of Lahore coverage.</p></article>
         <article><span>02</span><h3>Clear target</h3><p>Rain means at least 0.1 mm on the next calendar day; missing observations are excluded.</p></article>
@@ -163,5 +185,10 @@
       </div>
     </section>
   </main>
+  <dialog id="teacher-demo" class="teacher-demo" aria-labelledby="teacher-demo-title">
+    <div class="teacher-demo-head"><p class="eyebrow">A 2–3 MINUTE RESEARCH WALKTHROUGH</p><button id="teacher-demo-close" class="icon-button" type="button" aria-label="Close teacher demo">×</button></div>
+    <p id="teacher-demo-step" class="demo-step"></p><h2 id="teacher-demo-title"></h2><div id="teacher-demo-content"></div>
+    <div class="teacher-demo-actions"><button id="teacher-demo-back" class="secondary-button" type="button">Back</button><span id="teacher-demo-count"></span><button id="teacher-demo-next" class="primary-button" type="button">Next</button></div>
+  </dialog>
 </body>
 </html>

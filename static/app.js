@@ -7,16 +7,22 @@ const sectionNames = {
   about: "About",
 };
 let testSamples = [];
+let metricChart;
+let renderedCharts = [];
+const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function showSection(section) {
   document.querySelectorAll(".nav-link,.page-section").forEach((element) => element.classList.remove("active"));
+  document.querySelectorAll(".nav-link").forEach((element) => element.removeAttribute("aria-current"));
   const button = document.querySelector(`.nav-link[data-section="${section}"]`);
   const page = document.getElementById(section);
   if (!button || !page) return;
   button.classList.add("active");
+  button.setAttribute("aria-current", "page");
   page.classList.add("active");
   $("#page-title").textContent = sectionNames[section];
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
+  window.requestAnimationFrame(() => renderedCharts.forEach((chart) => chart.resize()));
 }
 
 document.querySelectorAll(".nav-link").forEach((button) => {
@@ -40,11 +46,20 @@ function stat(label, value) {
 }
 
 function seasonalEncoding(dateValue) {
-  const date = dateValue ? new Date(`${dateValue}T12:00:00`) : new Date();
-  const start = new Date(date.getFullYear(), 0, 0);
-  const day = Math.floor((date - start) / 86400000);
+  const date = dateValue ? dateValue.split("-").map(Number) : [
+    new Date().getFullYear(),
+    new Date().getMonth() + 1,
+    new Date().getDate(),
+  ];
+  const day = Math.floor((Date.UTC(date[0], date[1] - 1, date[2]) - Date.UTC(date[0], 0, 0)) / 86400000);
   const angle = (2 * Math.PI * day) / 365.25;
   return { sin: Math.sin(angle).toFixed(4), cos: Math.cos(angle).toFixed(4) };
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character]);
 }
 
 function startAtmosphere() {
@@ -104,17 +119,18 @@ function startAtmosphere() {
 }
 
 async function init() {
-  const [dataset, evaluation, trends, testRows, modelInfo] = await Promise.all([
+  const [dataset, evaluation, trends, seasonal, testRows, modelInfo] = await Promise.all([
     fetch("/api/dataset").then((response) => response.json()),
     fetch("/api/evaluation").then((response) => response.json()),
     fetch("/api/annual-trends").then((response) => response.json()),
+    fetch("/api/seasonal-patterns").then((response) => response.json()),
     fetch("/api/test-samples?limit=578").then((response) => response.json()),
     fetch("/api/models").then((response) => response.json()),
   ]);
 
   testSamples = testRows;
   startAtmosphere();
-  if (window.gsap) {
+  if (window.gsap && !prefersReducedMotion) {
     window.gsap.registerPlugin(window.ScrollTrigger);
     window.gsap.from(".hero-copy > *", {
       y: 18,
@@ -141,20 +157,34 @@ async function init() {
     });
   }
   $("#dataset-stats").innerHTML = [
-    stat("Verified observations", dataset.samples.toLocaleString()),
+    stat("Eligible NOAA samples", dataset.samples.toLocaleString()),
     stat("Four trained classifiers", "4"),
     stat("Date coverage", "1957–2026"),
   ].join("");
 
+  $("#data-funnel").innerHTML = [
+    ["NOAA observation dates", dataset.funnel.unique_observation_dates],
+    ["Complete daily readings", dataset.funnel.complete_daily_observations],
+    ["Next-day labeled samples", dataset.funnel.eligible_classification_samples],
+    ["Used in model partitions", dataset.funnel.experimental_samples],
+  ].map(([label, count], index) =>
+    `<div class="funnel-stage"><span>0${index + 1}</span><strong>${Number(count).toLocaleString()}</strong><small>${label}</small></div>`
+  ).join("");
+  $("#funnel-exclusions").innerHTML =
+    `<p><strong>${dataset.funnel.excluded_for_incomplete_observations.toLocaleString()}</strong> dates lacked at least one of PRCP, TMAX or TMIN.</p>` +
+    `<p><strong>${dataset.funnel.excluded_without_next_day_target.toLocaleString()}</strong> complete dates had no valid next-calendar-day precipitation label.</p>` +
+    `<p><strong>${dataset.funnel.purged_at_partition_boundaries}</strong> boundary rows were set aside so next-day labels cannot cross into the following partition.</p>` +
+    `<p>The 3,848 experimental samples are split chronologically: 2,694 train, 576 validation and 578 held-out test.</p>`;
+
   if (window.Chart) {
     const text = document.body.classList.contains("light") ? "#617386" : "#9cabbc";
     const grid = document.body.classList.contains("light") ? "#d6e0e8" : "#26384d";
-    new Chart($("#trendChart"), {
+    renderedCharts.push(new Chart($("#trendChart"), {
       type: "bar",
       data: {
         labels: trends.map((row) => row.year),
         datasets: [{
-          label: "Recorded rainfall (mm)",
+          label: "Observed precipitation in included samples (mm)",
           data: trends.map((row) => row.precipitation_mm),
           backgroundColor: "#66b7ef",
           borderRadius: 3,
@@ -165,11 +195,11 @@ async function init() {
           x: { ticks: { color: text, maxTicksLimit: 12 }, grid: { display: false } },
           y: { ticks: { color: text }, grid: { color: grid } },
         },
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (context) => `${Number(context.raw).toFixed(1)} mm` } } },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (context) => `${Number(context.raw).toFixed(1)} mm in included observations; incomplete annual coverage` } } },
       },
-    });
+    }));
 
-    new Chart($("#classChart"), {
+    renderedCharts.push(new Chart($("#classChart"), {
       type: "doughnut",
       data: {
         labels: ["No rain", "Rain"],
@@ -183,7 +213,36 @@ async function init() {
         cutout: "72%",
         plugins: { legend: { position: "bottom", labels: { color: text, usePointStyle: true } } },
       },
-    });
+    }));
+
+    renderedCharts.push(new Chart($("#seasonChart"), {
+      type: "line",
+      data: {
+        labels: seasonal.map((row) => new Date(2000, row.month - 1).toLocaleString("en", { month: "short" })),
+        datasets: [{
+          label: "Eligible next-day labels with rain",
+          data: seasonal.map((row) => row.rain_rate),
+          borderColor: "#42d8c5",
+          backgroundColor: "rgba(66,216,197,.12)",
+          fill: true,
+          tension: 0.25,
+          pointRadius: 3,
+        }],
+      },
+      options: {
+        scales: {
+          x: { ticks: { color: text }, grid: { display: false } },
+          y: { min: 0, max: 1, ticks: { color: text, callback: (value) => `${Math.round(value * 100)}%` }, grid: { color: grid } },
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: (context) => {
+            const row = seasonal[context.dataIndex];
+            return `${(row.rain_rate * 100).toFixed(1)}% · ${row.rain_days} rain labels / ${row.eligible_samples} eligible samples`;
+          } } },
+        },
+      },
+    }));
   }
 
   $("#class-summary").innerHTML =
@@ -211,31 +270,46 @@ async function init() {
   if (window.Chart) {
     const text = document.body.classList.contains("light") ? "#617386" : "#9cabbc";
     const grid = document.body.classList.contains("light") ? "#d6e0e8" : "#26384d";
-    new Chart($("#metricChart"), {
-      type: "radar",
+    const metricLabels = {
+      val_accuracy: "Accuracy — correct overall",
+      val_precision: "Precision — rain predictions correct",
+      val_recall: "Recall — actual rain detected",
+      val_f1: "F1 — balance of precision and recall",
+    };
+    const metricColors = ["#66b7ef", "#42d8c5", "#a78bfa", "#fb9d9d"];
+    metricChart = new Chart($("#metricChart"), {
+      type: "bar",
       data: {
-        labels: ["Correct overall", "Rain found", "Rain precision", "Rain F1"],
-        datasets: modelResults.map(({ name, result }, index) => ({
-          label: name,
-          data: [result.val_accuracy, result.val_precision, result.val_recall, result.val_f1],
-          borderColor: ["#66b7ef", "#42d8c5", "#a78bfa", "#fb9d9d"][index],
-          backgroundColor: ["rgba(102,183,239,.09)", "rgba(66,216,197,.09)", "rgba(167,139,250,.09)", "rgba(251,157,157,.09)"][index],
-          pointRadius: 2,
-        })),
+        labels: [],
+        datasets: [{ label: metricLabels.val_f1, data: [], backgroundColor: [], borderRadius: 4 }],
       },
       options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
         scales: {
-          r: {
-            min: 0,
-            max: 1,
-            ticks: { color: text, backdropColor: "transparent" },
-            pointLabels: { color: text, font: { size: 11 } },
-            grid: { color: grid },
-          },
+          x: { min: 0, max: 1, ticks: { color: text, callback: (value) => `${Math.round(value * 100)}%` }, grid: { color: grid } },
+          y: { ticks: { color: text }, grid: { display: false } },
         },
-        plugins: { legend: { position: "bottom", labels: { color: text, usePointStyle: true } } },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (context) => `${(Number(context.raw) * 100).toFixed(1)}%` } } },
       },
     });
+    renderedCharts.push(metricChart);
+    function updateMetric(metric) {
+      const ranked = [...modelResults].sort((a, b) => b.result[metric] - a.result[metric]);
+      metricChart.data.labels = ranked.map((entry) => entry.name);
+      metricChart.data.datasets[0].label = metricLabels[metric];
+      metricChart.data.datasets[0].data = ranked.map((entry) => entry.result[metric]);
+      metricChart.data.datasets[0].backgroundColor = ranked.map((entry) => metricColors[names.indexOf(entry.name)]);
+      metricChart.update();
+      document.querySelectorAll("[data-metric]").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.metric === metric));
+      });
+    }
+    document.querySelectorAll("[data-metric]").forEach((button) => {
+      button.addEventListener("click", () => updateMetric(button.dataset.metric));
+    });
+    updateMetric("val_f1");
   }
 
   $("#modelRows").innerHTML = modelResults.map(({ name, result }) =>
@@ -258,10 +332,11 @@ async function init() {
 
   $("#confusion-grid").innerHTML = modelResults.map(({ name, result }) => {
     const matrix = result.val_confusion_matrix;
-    return `<div class="confusion-card"><strong>${name}</strong><table><tbody>` +
-      `<tr><td>${matrix[0][0]}</td><td>${matrix[0][1]}</td></tr>` +
-      `<tr><td>${matrix[1][0]}</td><td>${matrix[1][1]}</td></tr>` +
-      `</tbody></table><small>Dry correct / False rain<br>Rain missed / Rain found</small></div>`;
+    return `<div class="confusion-card"><strong>${name}</strong><table aria-label="${name} validation confusion matrix">` +
+      `<caption>Predicted outcome across columns</caption><thead><tr><th scope="col">Recorded</th><th scope="col">No rain</th><th scope="col">Rain</th></tr></thead><tbody>` +
+      `<tr><th scope="row">No rain</th><td class="cm-true">${matrix[0][0]}<small>correct dry</small></td><td class="cm-false">${matrix[0][1]}<small>false alarm</small></td></tr>` +
+      `<tr><th scope="row">Rain</th><td class="cm-false">${matrix[1][0]}<small>missed rain</small></td><td class="cm-true">${matrix[1][1]}<small>rain found</small></td></tr>` +
+      `</tbody></table></div>`;
   }).join("");
 
   $("#algorithm-details").innerHTML =
@@ -270,7 +345,7 @@ async function init() {
     `<p><strong>Support Vector Machine:</strong> separates patterns using a flexible boundary in the standardized feature space.</p>` +
     `<p><strong>Neural network:</strong> learns combinations through two hidden layers.</p>`;
 
-  if (window.gsap) {
+  if (window.gsap && !prefersReducedMotion) {
     window.gsap.from(".algorithm-card", {
       y: 18,
       opacity: 0,
@@ -310,8 +385,71 @@ async function init() {
       return `<option value="${row.test_index}">${row.date} — ${row.NEXT_DAY_RAIN ? "Rain" : "No rain"}</option>`;
     }).reverse().join("");
 
+  const experimentSelect = $("#experiment-sample");
+  experimentSelect.innerHTML = testSamples.map((row) =>
+    `<option value="${row.test_index}">${row.date} — recorded ${row.NEXT_DAY_RAIN ? "rain" : "no rain"}</option>`
+  ).join("");
+  const firstRainExample = testSamples.find((row) => row.NEXT_DAY_RAIN === 1);
+  if (firstRainExample) experimentSelect.value = String(firstRainExample.test_index);
+
+  function renderExplanation(explanation) {
+    if (explanation.kind === "decision_path") {
+      return `<p>Actual tree path for this observation (${explanation.steps.length} split${explanation.steps.length === 1 ? "" : "s"}):</p><ol>` +
+        explanation.steps.map((step) =>
+          `<li>${escapeHTML(step.feature)} = ${Number(step.value).toFixed(3)} ${step.branch} ${Number(step.threshold).toFixed(3)}</li>`
+        ).join("") + "</ol>";
+    }
+    if (explanation.kind === "naive_bayes_evidence") {
+      return `<p>Actual feature log-evidence (positive values favor rain; negative values favor dry weather).</p><ul>` +
+        explanation.features.map((feature) =>
+          `<li>${escapeHTML(feature.feature)} <strong>${Number(feature.rain_vs_dry_log_evidence).toFixed(3)}</strong></li>`
+        ).join("") + "</ul>";
+    }
+    if (explanation.kind === "svm_margin") {
+      return `<p>Actual signed SVM decision margin: <strong>${Number(explanation.margin).toFixed(4)}</strong>. ${escapeHTML(explanation.meaning)}</p>`;
+    }
+    if (explanation.kind === "mlp_activations") {
+      return `<p>Actual network architecture: ${explanation.architecture.join(" → ")}. Mean hidden-layer activations: ` +
+        `${explanation.hidden_layer_mean_activations.map((value) => Number(value).toFixed(3)).join(", ")}. ` +
+        `${escapeHTML(explanation.meaning)}</p>`;
+    }
+    return "<p>No model-specific explanation is available.</p>";
+  }
+
+  async function runExperiment(index) {
+    const button = $("#run-experiment");
+    const output = $("#experiment-result");
+    button.disabled = true;
+    button.textContent = "Running saved classifiers…";
+    output.innerHTML = '<p role="status">Evaluating one held-out observation with each trained model.</p>';
+    try {
+      const response = await fetch("/api/experiment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ test_index: Number(index) }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+      output.innerHTML =
+        `<p class="experiment-date">${escapeHTML(data.date)} · Recorded NOAA outcome: <strong>${escapeHTML(data.recorded_label)}</strong></p>` +
+        `<div class="experiment-models">${data.models.map((model) =>
+          `<article class="experiment-model"><span>${escapeHTML(model.model)}</span><strong class="${model.prediction === data.recorded_outcome ? "match" : "mismatch"}">${escapeHTML(model.label)}</strong>` +
+          `<small>${model.prediction === data.recorded_outcome ? "Matches recorded outcome" : "Differs from recorded outcome"}</small>` +
+          `<details><summary>How this model reached its result</summary>${renderExplanation(model.explanation)}</details></article>`
+        ).join("")}</div><p class="chart-note">${escapeHTML(data.context)}</p>`;
+    } catch (error) {
+      output.innerHTML = `<p class="error-message" role="alert">Comparison unavailable: ${escapeHTML(error.message)}</p>`;
+    } finally {
+      button.disabled = false;
+      button.textContent = "Run four-model comparison";
+    }
+  }
+  $("#run-experiment").addEventListener("click", () => runExperiment(experimentSelect.value));
+  experimentSelect.addEventListener("change", () => runExperiment(experimentSelect.value));
+
   const dateInput = $("#observation-date");
-  dateInput.value = "2026-06-15";
+  const today = new Date();
+  dateInput.value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
   dateInput.addEventListener("change", () => {
     const encoding = seasonalEncoding(dateInput.value);
     $("#observation-date").dataset.sin = encoding.sin;
@@ -359,44 +497,85 @@ async function init() {
     };
 
     const historicalIndex = $("#historical-select").value;
-    let response;
-    if (historicalIndex !== "") {
-      response = await fetch("/api/predict-test", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: payload.model, test_index: Number(historicalIndex) }),
-      });
-    } else {
-      response = await fetch("/api/predict", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+    try {
+      const response = historicalIndex !== ""
+        ? await fetch("/api/predict-test", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model: payload.model, test_index: Number(historicalIndex) }),
+        })
+        : await fetch("/api/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+      const outcomeClass = data.prediction ? "prediction-good" : "prediction-dry";
+      const recorded = Object.prototype.hasOwnProperty.call(data, "recorded_outcome")
+        ? `<p class="result-date">Recorded NOAA outcome: <strong>${escapeHTML(data.recorded_label)}</strong><br>${escapeHTML(data.date)}</p>`
+        : `<p class="result-date">Based on the weather values you entered.</p>`;
+      $("#prediction-result").innerHTML =
+        `<p class="eyebrow">CLASSIFIER RESULT</p><p class="${outcomeClass}">${escapeHTML(data.label)}</p>` +
+        `<p>This model assigns one of two labels. Its score is not a calibrated forecast probability.</p>` +
+        recorded +
+        `<small>${escapeHTML(data.context)}</small>`;
+    } catch (error) {
+      $("#prediction-result").innerHTML =
+        `<h3>Prediction unavailable</h3><p class="error-message" role="alert">${escapeHTML(error.message)}</p>`;
+    } finally {
+      submitButton.disabled = false;
+      submitButton.innerHTML = '<i data-lucide="sparkles"></i>Make prediction';
+      if (window.lucide) window.lucide.createIcons();
     }
+  });
 
-    const data = await response.json();
-    submitButton.disabled = false;
-    submitButton.innerHTML = '<i data-lucide="sparkles"></i>Make prediction';
-    if (window.lucide) window.lucide.createIcons();
-    if (!response.ok) {
-      $("#prediction-result").innerHTML = `<h3>Prediction unavailable</h3><p>${data.error}</p>`;
+  const demoSteps = [
+    { title: "Observe real weather", copy: "NOAA GHCN-Daily provides 16,299 distinct Lahore observation dates. This project uses station PK000041640; the dataset DOI, retrieval record and source-file checksum are preserved.", section: "about" },
+    { title: "Keep complete, valid days", copy: "Of those dates, 6,244 have precipitation, maximum temperature and minimum temperature. A valid next-calendar-day precipitation label reduces the dataset to 3,850 samples. Missing days are never filled with zero.", section: "explore" },
+    { title: "Create a fair experiment", copy: "Six current-day features feed four classifiers: Decision Tree, Gaussian Naive Bayes, RBF Support Vector Machine and a 6 → 64 → 32 → 1 neural network. Two boundary rows are purged; partitions are 2,694 train, 576 validation and 578 test.", section: "research" },
+    { title: "Compare evidence", copy: "Validation rainfall F1 selects Gaussian Naive Bayes (0.3913), ahead of persistence (0.3262). The held-out test is separate: accuracy 0.8253, precision 0.2826, recall 0.4262, F1 0.3399. The MLP's 0.8906 validation accuracy but 0.0806 rain recall shows why accuracy alone is misleading.", section: "research" },
+    { title: "Run a genuine prediction", copy: "A real held-out NOAA weather example is passed through all four committed models. Each prediction is compared with the recorded outcome; no live weather or fabricated score is used.", section: "research", experiment: true },
+  ];
+  let demoIndex = 0;
+  const demoDialog = $("#teacher-demo");
+  function renderDemoStep() {
+    const step = demoSteps[demoIndex];
+    $("#teacher-demo-step").textContent = `STEP 0${demoIndex + 1} · ${step.section.toUpperCase()}`;
+    $("#teacher-demo-title").textContent = step.title;
+    $("#teacher-demo-content").innerHTML = `<p>${escapeHTML(step.copy)}</p>`;
+    $("#teacher-demo-count").textContent = `${demoIndex + 1} of ${demoSteps.length}`;
+    $("#teacher-demo-back").disabled = demoIndex === 0;
+    $("#teacher-demo-next").textContent = demoIndex === demoSteps.length - 1 ? "Run real example" : "Next";
+  }
+  $("#teacher-demo-button").addEventListener("click", () => {
+    demoIndex = 0;
+    renderDemoStep();
+    demoDialog.showModal();
+  });
+  $("#teacher-demo-close").addEventListener("click", () => demoDialog.close());
+  $("#teacher-demo-back").addEventListener("click", () => {
+    demoIndex = Math.max(0, demoIndex - 1);
+    renderDemoStep();
+  });
+  $("#teacher-demo-next").addEventListener("click", async () => {
+    if (demoIndex < demoSteps.length - 1) {
+      demoIndex += 1;
+      renderDemoStep();
       return;
     }
-
-    const outcomeClass = data.prediction ? "prediction-good" : "prediction-dry";
-    const recorded = Object.prototype.hasOwnProperty.call(data, "recorded_outcome")
-      ? `<p class="result-date">Recorded outcome: <strong>${data.recorded_label}</strong><br>${data.date}</p>`
-      : `<p class="result-date">Based on the weather values you entered.</p>`;
-    $("#prediction-result").innerHTML =
-      `<p class="eyebrow">MODEL RESULT</p><p class="${outcomeClass}">${data.label}</p>` +
-      `<p><strong>${(data.rainfall_probability * 100).toFixed(1)}%</strong> model classification score</p>` +
-      recorded +
-      `<small>${data.context}. It is not a weather forecast.</small>`;
+    showSection("research");
+    demoDialog.close();
+    await runExperiment(experimentSelect.value);
+    $("#experiment-result").scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "center",
+    });
   });
 
   if (window.lucide) window.lucide.createIcons();
 
-  if (window.gsap) {
+  if (window.gsap && !prefersReducedMotion) {
     document.querySelectorAll("canvas").forEach((canvas) => {
       window.gsap.from(canvas, {
         opacity: 0,
@@ -409,4 +588,11 @@ async function init() {
   }
 }
 
-init();
+init().catch((error) => {
+  const notice = document.createElement("p");
+  notice.className = "error-message";
+  notice.setAttribute("role", "alert");
+  notice.textContent = `RainSense could not load its research data: ${error.message}`;
+  document.querySelector("main").prepend(notice);
+  console.error("RainSense initialization failed", error);
+});
