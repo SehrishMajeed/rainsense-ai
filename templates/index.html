@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B1120">
+  <title>RainSense AI — Lahore Rainfall Research</title>
+  <link rel="icon" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar" aria-label="Primary navigation">
+    <a class="brand" href="#overview" aria-label="RainSense AI overview">
+      <img src="/static/rainsense-logo.svg" alt="">
+      <span><strong>RainSense</strong><small>AI RESEARCH</small></span>
+    </a>
+    <nav>
+      <button class="nav-link active" data-section="overview" type="button"><i data-lucide="layout-dashboard"></i><span>Overview</span></button>
+      <button class="nav-link" data-section="data" type="button"><i data-lucide="database"></i><span>Data Explorer</span></button>
+      <button class="nav-link" data-section="models" type="button"><i data-lucide="chart-no-axes-combined"></i><span>Model Lab</span></button>
+      <button class="nav-link" data-section="prediction" type="button"><i data-lucide="sparkles"></i><span>Prediction Studio</span></button>
+      <button class="nav-link" data-section="method" type="button"><i data-lucide="book-open"></i><span>Methodology</span></button>
+    </nav>
+  </aside>
+  <main>
+    <header>
+      <div><p class="eyebrow">AUTHENTIC NOAA GHCN-Daily</p><h1 id="page-title">Research Overview</h1></div>
+      <div class="header-actions"><span class="status"><b></b>Local model service</span><button id="theme-button" class="icon-button" type="button" aria-label="Toggle theme"><i data-lucide="sun"></i></button></div>
+    </header>
+
+    <section id="overview" class="page-section active">
+      <div class="hero">
+        <div><p class="eyebrow">NEXT-DAY RAINFALL CLASSIFICATION</p><h2>Weather evidence, interpreted through machine learning.</h2><p>Experimental historical classifier for Lahore station PK000041640.</p></div>
+        <img class="hero-mark" src="/static/rainsense-logo.svg" alt="RainSense raindrop and neural-network logo">
+      </div>
+      <div class="stats" id="dataset-stats"></div>
+      <div class="grid two">
+        <article><h3>Research objective</h3><p>Predict whether measurable rainfall (at least 0.1 mm) occurs on the following calendar day using observations available through the current day.</p></article>
+        <article><h3>Scientific context</h3><p>This is an academic historical-weather classifier. It is not calibrated or validated as an operational forecast service.</p></article>
+      </div>
+    </section>
+
+    <section id="data" class="page-section">
+      <div class="grid two">
+        <article><h3>Annual precipitation</h3><canvas id="trendChart"></canvas></article>
+        <article><h3>Class distribution</h3><canvas id="classChart"></canvas></article>
+      </div>
+      <div class="grid two">
+        <article><h3>Dataset provenance</h3><div id="provenance"></div></article>
+        <article><h3>Data quality</h3><div id="quality"></div></article>
+      </div>
+      <article>
+        <div class="section-heading"><div><p class="eyebrow">HELD-OUT TEST PARTITION</p><h3>Historical observations</h3></div><label class="filter-label">Outcome<select id="outcome-filter"><option value="all">All outcomes</option><option value="rain">Rain</option><option value="dry">No rain</option></select></label></div>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>TMAX °C</th><th>TMIN °C</th><th>Precipitation mm</th><th>Next-day outcome</th></tr></thead><tbody id="sampleRows"></tbody></table></div>
+      </article>
+    </section>
+
+    <section id="models" class="page-section">
+      <div class="grid model-grid">
+        <article><h3>Test metric comparison</h3><canvas id="metricChart"></canvas></article>
+        <article><h3>Selection evidence</h3><div id="selected-model"></div></article>
+      </div>
+      <article><h3>Test-set metrics</h3><div class="table-wrap"><table><thead><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead><tbody id="modelRows"></tbody></table></div></article>
+      <article><h3>Held-out confusion matrices</h3><div class="confusion-grid" id="confusion-grid"></div></article>
+    </section>
+
+    <section id="prediction" class="page-section">
+      <div class="grid prediction-grid">
+        <article>
+          <p class="eyebrow">INFERENCE</p><h3>Prediction Studio</h3>
+          <form id="prediction-form">
+            <div class="form-row"><label>Model<select id="model-select"></select></label><label>Held-out date<select id="historical-select"><option value="">Manual features</option></select></label></div>
+            <div class="form-grid" id="feature-inputs"></div>
+            <button type="submit"><i data-lucide="sparkles"></i> Generate prediction</button>
+          </form>
+        </article>
+        <article class="result-card"><p class="eyebrow">RESULT</p><div id="prediction-result" class="result" aria-live="polite"><span class="empty-state">Choose a model and inputs to run a trained-model prediction.</span></div></article>
+      </div>
+    </section>
+
+    <section id="method" class="page-section">
+      <div class="grid two">
+        <article><h3>Methodology</h3><ul><li>NOAA GHCN-Daily fixed-width data</li><li>Next-calendar-day binary target</li><li>Chronological 70/15/15 split</li><li>Rainfall positive class</li><li>Validation rainfall F1 selection</li></ul></article>
+        <article><h3>Sources</h3><p>NOAA station PK000041640. Dataset DOI <a href="https://doi.org/10.7289/V5D21VHZ" target="_blank" rel="noopener">10.7289/V5D21VHZ</a>.</p><p><a href="/static/" target="_blank" rel="noopener">Static assets</a> · <a href="/api/evaluation" target="_blank" rel="noopener">Evaluation API</a></p></article>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
