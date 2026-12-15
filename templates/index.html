@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="/static/styles.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
   <script src="/static/app.js" defer></script>
 </head>
 <body>
@@ -33,6 +35,7 @@
 
     <section id="overview" class="page-section active">
       <div class="hero">
+        <canvas id="atmosphere" class="atmosphere" aria-hidden="true"></canvas>
         <div class="hero-copy">
           <p class="eyebrow">RAIN FORECASTING RESEARCH</p>
           <h2>Will it rain tomorrow?</h2>
@@ -47,6 +50,15 @@
           <img src="/static/rainsense-logo.svg" alt="">
           <span class="weather-label">Lahore</span>
         </div>
+      </div>
+      <div class="pipeline" aria-label="RainSense observation and learning pipeline">
+        <div class="pipeline-stage"><span>01</span><i data-lucide="cloud-sun"></i><strong>Observe</strong><small>NOAA weather</small></div>
+        <div class="pipeline-line"><span></span></div>
+        <div class="pipeline-stage"><span>02</span><i data-lucide="sliders-horizontal"></i><strong>Learn</strong><small>Six features</small></div>
+        <div class="pipeline-line"><span></span></div>
+        <div class="pipeline-stage"><span>03</span><i data-lucide="git-compare-arrows"></i><strong>Compare</strong><small>Four models</small></div>
+        <div class="pipeline-line"><span></span></div>
+        <div class="pipeline-stage"><span>04</span><i data-lucide="sparkles"></i><strong>Predict</strong><small>Next-day rain</small></div>
       </div>
       <div class="stats" id="dataset-stats"></div>
       <article class="credibility">
@@ -101,6 +113,38 @@
         <article><h3>Winning classifier</h3><div id="selected-model"></div></article>
       </div>
       <article><h3>Plain-English model review</h3><div class="table-wrap"><table><thead><tr><th>Model</th><th>Correct overall</th><th>Rain found</th><th>Rain precision</th><th>Rain F1</th></tr></thead><tbody id="modelRows"></tbody></table></div></article>
+      <article><h3>Simple baseline comparison</h3><p class="baseline-note">A baseline shows whether a learned model adds value beyond a simple rule.</p><div class="baseline-grid" id="baseline-grid"></div></article>
+      <article class="algorithm-story">
+        <div class="section-heading"><div><p class="eyebrow">HOW THE MODELS THINK</p><h3>Four different ways to separate rain and dry weather</h3></div><span class="educational-label">Educational illustrations</span></div>
+        <div class="algorithm-grid">
+          <div class="algorithm-card" data-algorithm="tree">
+            <h4>Decision Tree</h4>
+            <p>Asks a sequence of weather questions.</p>
+            <div class="tree-illustration" aria-label="Simplified decision tree illustration">
+              <div class="tree-node">Rain today?</div><div class="tree-branch"><span>Low</span><b>Dry</b><span>High</span><b>Rain</b></div>
+            </div>
+          </div>
+          <div class="algorithm-card" data-algorithm="bayes">
+            <h4>Naive Bayes</h4>
+            <p>Combines evidence from known rain and dry patterns.</p>
+            <div class="bayes-illustration"><span>Rain evidence</span><div class="evidence-track"><i></i><i></i><i></i></div><b>Combined</b></div>
+          </div>
+          <div class="algorithm-card" data-algorithm="svm">
+            <h4>Support Vector Machine</h4>
+            <p>Finds a boundary that separates similar weather patterns.</p>
+            <svg class="boundary-illustration" viewBox="0 0 220 140" role="img" aria-label="Simplified support vector boundary">
+              <line x1="40" y1="118" x2="180" y2="22" class="boundary-line"/><g class="dry-dots"><circle cx="72" cy="105" r="5"/><circle cx="98" cy="91" r="5"/><circle cx="55" cy="78" r="5"/></g><g class="rain-dots"><circle cx="150" cy="58" r="5"/><circle cx="177" cy="43" r="5"/><circle cx="145" cy="28" r="5"/></g>
+            </svg>
+          </div>
+          <div class="algorithm-card" data-algorithm="network">
+            <h4>Neural network</h4>
+            <p>Combines six observations through two learned hidden layers.</p>
+            <div class="network-illustration" aria-label="Simplified neural network 6 to 64 to 32 to binary output">
+              <div class="network-layer inputs"><b>6</b><span>Inputs</span></div><i></i><div class="network-layer"><b>64</b><span>Hidden</span></div><i></i><div class="network-layer"><b>32</b><span>Hidden</span></div><i></i><div class="network-layer output"><b>2</b><span>Outcome</span></div>
+            </div>
+          </div>
+        </div>
+      </article>
       <article><h3>How to read the confusion matrix</h3><p>Each matrix compares predictions with the recorded next-day outcome. It shows correct dry predictions, false rain alerts, missed rain and correctly found rain.</p><div class="confusion-grid" id="confusion-grid"></div></article>
       <details><summary>How was each model trained?</summary><div id="algorithm-details"></div></details>
       <details><summary>Read the validation and test definitions</summary><p><strong>Validation</strong> helped choose the model before the test set was used. <strong>Test</strong> is the final held-out check. The displayed test result is available only for the winning Gaussian Naive Bayes classifier.</p></details>

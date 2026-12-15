@@ -47,6 +47,62 @@ function seasonalEncoding(dateValue) {
   return { sin: Math.sin(angle).toFixed(4), cos: Math.cos(angle).toFixed(4) };
 }
 
+function startAtmosphere() {
+  const canvas = $("#atmosphere");
+  if (!canvas || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const context = canvas.getContext("2d");
+  let width = 0;
+  let height = 0;
+  let frame = 0;
+  const nodes = Array.from({ length: 22 }, (_, index) => ({
+    x: Math.random(),
+    y: Math.random(),
+    radius: 0.8 + (index % 3) * 0.35,
+    speed: 0.00008 + Math.random() * 0.00016,
+    phase: Math.random() * Math.PI * 2,
+  }));
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const scale = Math.min(window.devicePixelRatio || 1, 2);
+    width = rect.width;
+    height = rect.height;
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    context.setTransform(scale, 0, 0, scale, 0, 0);
+  }
+
+  function draw(time) {
+    context.clearRect(0, 0, width, height);
+    nodes.forEach((node, index) => {
+      const x = node.x * width;
+      const y = node.y * height + Math.sin(time * node.speed + node.phase) * 9;
+      context.beginPath();
+      context.arc(x, y, node.radius, 0, Math.PI * 2);
+      context.fillStyle = index % 4 === 0 ? "rgba(66,216,197,.62)" : "rgba(102,183,239,.44)";
+      context.fill();
+      nodes.slice(index + 1).forEach((other) => {
+        const otherX = other.x * width;
+        const otherY = other.y * height + Math.sin(time * other.speed + other.phase) * 9;
+        const distance = Math.hypot(x - otherX, y - otherY);
+        if (distance < 95) {
+          context.beginPath();
+          context.moveTo(x, y);
+          context.lineTo(otherX, otherY);
+          context.strokeStyle = `rgba(102,183,239,${0.08 * (1 - distance / 95)})`;
+          context.stroke();
+        }
+      });
+    });
+    frame = window.requestAnimationFrame(draw);
+  }
+
+  resize();
+  window.addEventListener("resize", resize);
+  frame = window.requestAnimationFrame(draw);
+  canvas.dataset.animationFrame = String(frame);
+}
+
 async function init() {
   const [dataset, evaluation, trends, testRows, modelInfo] = await Promise.all([
     fetch("/api/dataset").then((response) => response.json()),
@@ -57,6 +113,33 @@ async function init() {
   ]);
 
   testSamples = testRows;
+  startAtmosphere();
+  if (window.gsap) {
+    window.gsap.registerPlugin(window.ScrollTrigger);
+    window.gsap.from(".hero-copy > *", {
+      y: 18,
+      opacity: 0,
+      duration: 0.75,
+      stagger: 0.09,
+      ease: "power2.out",
+    });
+    window.gsap.from(".weather-visual", {
+      scale: 0.92,
+      opacity: 0,
+      duration: 1,
+      delay: 0.12,
+      ease: "power2.out",
+    });
+    window.gsap.from(".pipeline-stage", {
+      y: 12,
+      opacity: 0,
+      duration: 0.55,
+      stagger: 0.12,
+      delay: 0.35,
+      ease: "power2.out",
+      scrollTrigger: { trigger: ".pipeline", start: "top 92%" },
+    });
+  }
   $("#dataset-stats").innerHTML = [
     stat("Verified observations", dataset.samples.toLocaleString()),
     stat("Four trained classifiers", "4"),
@@ -160,6 +243,12 @@ async function init() {
     `<td>${result.val_precision.toFixed(3)}</td><td>${result.val_f1.toFixed(3)}</td></tr>`
   ).join("");
 
+  $("#baseline-grid").innerHTML = evaluation.baselines.map((baseline) =>
+    `<div class="baseline-card"><span>${baseline.model}</span>` +
+    `<strong>${baseline.f1 === undefined ? "N/A" : baseline.f1.toFixed(3)} rain F1</strong>` +
+    `<small>${baseline.accuracy.toFixed(3)} correct overall</small></div>`
+  ).join("");
+
   const best = evaluation.best_model;
   $("#selected-model").innerHTML =
     `<p class="plain-stat">${best.name}</p>` +
@@ -180,6 +269,36 @@ async function init() {
     `<p><strong>Gaussian Naive Bayes:</strong> compares the weather values with learned dry and rain distributions.</p>` +
     `<p><strong>Support Vector Machine:</strong> separates patterns using a flexible boundary in the standardized feature space.</p>` +
     `<p><strong>Neural network:</strong> learns combinations through two hidden layers.</p>`;
+
+  if (window.gsap) {
+    window.gsap.from(".algorithm-card", {
+      y: 18,
+      opacity: 0,
+      duration: 0.6,
+      stagger: 0.08,
+      ease: "power2.out",
+      scrollTrigger: { trigger: ".algorithm-grid", start: "top 88%" },
+    });
+    document.querySelectorAll(".algorithm-card").forEach((card) => {
+      card.addEventListener("mouseenter", () => {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        window.gsap.to(card.querySelectorAll("b, i, circle"), {
+          scale: 1.08,
+          duration: 0.28,
+          stagger: 0.025,
+          transformOrigin: "center",
+        });
+      });
+      card.addEventListener("mouseleave", () => {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        window.gsap.to(card.querySelectorAll("b, i, circle"), {
+          scale: 1,
+          duration: 0.28,
+          stagger: 0.025,
+        });
+      });
+    });
+  }
 
   $("#model-select").innerHTML = modelInfo.available.map((name) =>
     `<option${name === "Gaussian Naive Bayes" ? " selected" : ""}>${name}</option>`
@@ -276,6 +395,18 @@ async function init() {
   });
 
   if (window.lucide) window.lucide.createIcons();
+
+  if (window.gsap) {
+    document.querySelectorAll("canvas").forEach((canvas) => {
+      window.gsap.from(canvas, {
+        opacity: 0,
+        scale: 0.985,
+        duration: 0.7,
+        ease: "power2.out",
+        scrollTrigger: { trigger: canvas, start: "top 90%" },
+      });
+    });
+  }
 }
 
 init();
