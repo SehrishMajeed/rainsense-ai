@@ -1,0 +1,176 @@
+{
+  "dataset": {
+    "total_samples": 3850,
+    "train_samples": 2694,
+    "val_samples": 576,
+    "test_samples": 578,
+    "features": [
+      "TMAX",
+      "TMIN",
+      "TEMP_RANGE",
+      "PRCP",
+      "SEASON_SIN",
+      "SEASON_COS"
+    ],
+    "target": "NEXT_DAY_RAIN",
+    "rain_percentage_train": 6.6443949517446175,
+    "rain_percentage_val": 10.76388888888889,
+    "rain_percentage_test": 10.55363321799308
+  },
+  "baselines": [
+    {
+      "model": "Majority Class (No Rain)",
+      "accuracy": 0.8923611111111112,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "confusion_matrix": [
+        [
+          514,
+          0
+        ],
+        [
+          62,
+          0
+        ]
+      ]
+    },
+    {
+      "model": "Rainfall Persistence",
+      "accuracy": 0.8350694444444444,
+      "precision": 0.2911392405063291,
+      "recall": 0.3709677419354839,
+      "f1": 0.3262411347517731,
+      "confusion_matrix": [
+        [
+          458,
+          56
+        ],
+        [
+          39,
+          23
+        ]
+      ]
+    }
+  ],
+  "models": {
+    "decision_tree": {
+      "model": "Decision Tree",
+      "train_time": 0.015469789505004883,
+      "train_accuracy": 0.8325909428359317,
+      "val_accuracy": 0.7222222222222222,
+      "val_precision": 0.19753086419753085,
+      "val_recall": 0.5161290322580645,
+      "val_f1": 0.2857142857142857,
+      "val_confusion_matrix": [
+        [
+          384,
+          130
+        ],
+        [
+          30,
+          32
+        ]
+      ]
+    },
+    "gaussian_nb": {
+      "model": "Gaussian Naive Bayes",
+      "train_time": 0.0022084712982177734,
+      "train_accuracy": 0.8663697104677061,
+      "val_accuracy": 0.8055555555555556,
+      "val_precision": 0.29508196721311475,
+      "val_recall": 0.5806451612903226,
+      "val_f1": 0.391304347826087,
+      "val_confusion_matrix": [
+        [
+          428,
+          86
+        ],
+        [
+          26,
+          36
+        ]
+      ]
+    },
+    "svm": {
+      "model": "Support Vector Machine",
+      "train_time": 0.20885729789733887,
+      "train_accuracy": 0.8051224944320713,
+      "val_accuracy": 0.7274305555555556,
+      "val_precision": 0.24043715846994534,
+      "val_recall": 0.7096774193548387,
+      "val_f1": 0.35918367346938773,
+      "val_confusion_matrix": [
+        [
+          375,
+          139
+        ],
+        [
+          18,
+          44
+        ]
+      ]
+    },
+    "mlp": {
+      "model": "Multi-Layer Perceptron",
+      "train_time": 0.8399765491485596,
+      "n_iterations": 29,
+      "converged": true,
+      "train_accuracy": 0.9402375649591685,
+      "val_accuracy": 0.890625,
+      "val_precision": 0.45454545454545453,
+      "val_recall": 0.08064516129032258,
+      "val_f1": 0.136986301369863,
+      "val_confusion_matrix": [
+        [
+          508,
+          6
+        ],
+        [
+          57,
+          5
+        ]
+      ]
+    }
+  },
+  "best_model": {
+    "name": "Gaussian Naive Bayes",
+    "selection_criterion": "Validation Rain F1",
+    "validation": {
+      "model": "Gaussian Naive Bayes",
+      "train_time": 0.0022084712982177734,
+      "train_accuracy": 0.8663697104677061,
+      "val_accuracy": 0.8055555555555556,
+      "val_precision": 0.29508196721311475,
+      "val_recall": 0.5806451612903226,
+      "val_f1": 0.391304347826087,
+      "val_confusion_matrix": [
+        [
+          428,
+          86
+        ],
+        [
+          26,
+          36
+        ]
+      ]
+    },
+    "test": {
+      "model": "Gaussian Naive Bayes",
+      "test_accuracy": 0.8252595155709342,
+      "test_precision": 0.2826086956521739,
+      "test_recall": 0.4262295081967213,
+      "test_f1": 0.33986928104575165,
+      "test_confusion_matrix": [
+        [
+          451,
+          66
+        ],
+        [
+          35,
+          26
+        ]
+      ]
+    }
+  }
+}
