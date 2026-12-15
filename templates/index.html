@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0B1120">
-  <title>RainSense AI — Lahore Rainfall Research</title>
+  <title>RainSense AI — Will it rain tomorrow?</title>
   <link rel="icon" href="/static/favicon.svg">
   <link rel="stylesheet" href="/static/styles.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
@@ -19,72 +19,103 @@
     </a>
     <nav>
       <button class="nav-link active" data-section="overview" type="button"><i data-lucide="layout-dashboard"></i><span>Overview</span></button>
-      <button class="nav-link" data-section="data" type="button"><i data-lucide="database"></i><span>Data Explorer</span></button>
-      <button class="nav-link" data-section="models" type="button"><i data-lucide="chart-no-axes-combined"></i><span>Model Lab</span></button>
-      <button class="nav-link" data-section="prediction" type="button"><i data-lucide="sparkles"></i><span>Prediction Studio</span></button>
-      <button class="nav-link" data-section="method" type="button"><i data-lucide="book-open"></i><span>Methodology</span></button>
+      <button class="nav-link" data-section="predict" type="button"><i data-lucide="cloud-rain"></i><span>Predict</span></button>
+      <button class="nav-link" data-section="explore" type="button"><i data-lucide="chart-no-axes-combined"></i><span>Explore</span></button>
+      <button class="nav-link" data-section="research" type="button"><i data-lucide="microscope"></i><span>Research</span></button>
+      <button class="nav-link" data-section="about" type="button"><i data-lucide="circle-help"></i><span>About</span></button>
     </nav>
   </aside>
   <main>
     <header>
-      <div><p class="eyebrow">AUTHENTIC NOAA GHCN-Daily</p><h1 id="page-title">Research Overview</h1></div>
-      <div class="header-actions"><span class="status"><b></b>Local model service</span><button id="theme-button" class="icon-button" type="button" aria-label="Toggle theme"><i data-lucide="sun"></i></button></div>
+      <div><p class="eyebrow">LAHORE WEATHER RESEARCH</p><h1 id="page-title">Overview</h1></div>
+      <div class="header-actions"><span class="status"><b></b>Using real observations</span><button id="theme-button" class="icon-button" type="button" aria-label="Toggle theme"><i data-lucide="sun"></i></button></div>
     </header>
 
     <section id="overview" class="page-section active">
       <div class="hero">
-        <div><p class="eyebrow">NEXT-DAY RAINFALL CLASSIFICATION</p><h2>Weather evidence, interpreted through machine learning.</h2><p>Experimental historical classifier for Lahore station PK000041640.</p></div>
-        <img class="hero-mark" src="/static/rainsense-logo.svg" alt="RainSense raindrop and neural-network logo">
+        <div class="hero-copy">
+          <p class="eyebrow">RAIN FORECASTING RESEARCH</p>
+          <h2>Will it rain tomorrow?</h2>
+          <p>Explore how AI reads real weather observations to estimate next-day rainfall.</p>
+          <div class="hero-actions">
+            <button class="primary-button" type="button" data-go="predict"><i data-lucide="cloud-rain"></i>Make a prediction</button>
+            <button class="secondary-button" type="button" data-go="research">Explore the research</button>
+          </div>
+        </div>
+        <div class="weather-visual" aria-label="Weather visualization">
+          <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+          <img src="/static/rainsense-logo.svg" alt="">
+          <span class="weather-label">Lahore</span>
+        </div>
       </div>
       <div class="stats" id="dataset-stats"></div>
-      <div class="grid two">
-        <article><h3>Research objective</h3><p>Predict whether measurable rainfall (at least 0.1 mm) occurs on the following calendar day using observations available through the current day.</p></article>
-        <article><h3>Scientific context</h3><p>This is an academic historical-weather classifier. It is not calibrated or validated as an operational forecast service.</p></article>
-      </div>
-    </section>
-
-    <section id="data" class="page-section">
-      <div class="grid two">
-        <article><h3>Annual precipitation</h3><canvas id="trendChart"></canvas></article>
-        <article><h3>Class distribution</h3><canvas id="classChart"></canvas></article>
-      </div>
-      <div class="grid two">
-        <article><h3>Dataset provenance</h3><div id="provenance"></div></article>
-        <article><h3>Data quality</h3><div id="quality"></div></article>
-      </div>
-      <article>
-        <div class="section-heading"><div><p class="eyebrow">HELD-OUT TEST PARTITION</p><h3>Historical observations</h3></div><label class="filter-label">Outcome<select id="outcome-filter"><option value="all">All outcomes</option><option value="rain">Rain</option><option value="dry">No rain</option></select></label></div>
-        <div class="table-wrap"><table><thead><tr><th>Date</th><th>TMAX °C</th><th>TMIN °C</th><th>Precipitation mm</th><th>Next-day outcome</th></tr></thead><tbody id="sampleRows"></tbody></table></div>
+      <article class="credibility">
+        <div><p class="eyebrow">WHY YOU CAN TRUST THE METHOD</p><h3>Built from real Lahore weather history</h3></div>
+        <p>Every result uses the same 3,850 verified observations and four trained classifiers documented in this project.</p>
+        <button class="text-button" type="button" data-go="about">See the source and limits <i data-lucide="arrow-right"></i></button>
       </article>
     </section>
 
-    <section id="models" class="page-section">
-      <div class="grid model-grid">
-        <article><h3>Test metric comparison</h3><canvas id="metricChart"></canvas></article>
-        <article><h3>Selection evidence</h3><div id="selected-model"></div></article>
-      </div>
-      <article><h3>Test-set metrics</h3><div class="table-wrap"><table><thead><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead><tbody id="modelRows"></tbody></table></div></article>
-      <article><h3>Held-out confusion matrices</h3><div class="confusion-grid" id="confusion-grid"></div></article>
-    </section>
-
-    <section id="prediction" class="page-section">
-      <div class="grid prediction-grid">
-        <article>
-          <p class="eyebrow">INFERENCE</p><h3>Prediction Studio</h3>
+    <section id="predict" class="page-section">
+      <div class="predict-layout">
+        <article class="predict-form-card">
+          <p class="eyebrow">NEXT-DAY RAINFALL</p>
+          <h2>What was the weather like?</h2>
+          <p class="section-intro">Use a real date or enter simple observations. We calculate the model values automatically.</p>
           <form id="prediction-form">
-            <div class="form-row"><label>Model<select id="model-select"></select></label><label>Held-out date<select id="historical-select"><option value="">Manual features</option></select></label></div>
-            <div class="form-grid" id="feature-inputs"></div>
-            <button type="submit"><i data-lucide="sparkles"></i> Generate prediction</button>
+            <label>Try a historical example
+              <select id="historical-select"><option value="">Enter my own weather</option></select>
+            </label>
+            <div class="form-grid">
+              <label>Observation date<input id="observation-date" name="observation-date" type="date" min="1957-07-01" max="2026-12-06"></label>
+              <label>Maximum temperature<div class="unit-input"><input id="TMAX" name="TMAX" type="number" step="0.1" min="-10" max="50" value="32"><span>°C</span></div></label>
+              <label>Minimum temperature<div class="unit-input"><input id="TMIN" name="TMIN" type="number" step="0.1" min="-10" max="50" value="22"><span>°C</span></div></label>
+              <label>Rainfall today<div class="unit-input"><input id="PRCP" name="PRCP" type="number" step="0.1" min="0" max="307.1" value="0"><span>mm</span></div></label>
+            </div>
+            <div class="advanced-control"><button id="advanced-toggle" type="button" aria-expanded="false">Advanced model choice <i data-lucide="chevron-down"></i></button><div id="advanced-fields" hidden><label>Model<select id="model-select"></select></label></div></div>
+            <button class="primary-button wide" type="submit"><i data-lucide="sparkles"></i>Make prediction</button>
           </form>
         </article>
-        <article class="result-card"><p class="eyebrow">RESULT</p><div id="prediction-result" class="result" aria-live="polite"><span class="empty-state">Choose a model and inputs to run a trained-model prediction.</span></div></article>
+        <aside class="prediction-result-card">
+          <p class="eyebrow">YOUR RESULT</p>
+          <div id="prediction-result" class="result" aria-live="polite">
+            <div class="result-placeholder"><div class="cloud-illustration"><i data-lucide="cloud"></i></div><h3>Ready when you are</h3><p>Add weather observations to see the model's rainfall estimate.</p></div>
+          </div>
+        </aside>
       </div>
     </section>
 
-    <section id="method" class="page-section">
+    <section id="explore" class="page-section">
+      <div class="section-heading"><div><p class="eyebrow">THE WEATHER RECORD</p><h2>Explore 69 years of observations</h2></div><label class="filter-label">Outcome<select id="outcome-filter"><option value="all">All outcomes</option><option value="rain">Rain</option><option value="dry">No rain</option></select></label></div>
+      <div class="grid explore-grid">
+        <article><h3>Rainfall recorded by year</h3><canvas id="trendChart"></canvas></article>
+        <article><h3>Rain or no rain?</h3><canvas id="classChart"></canvas><div id="class-summary" class="chart-summary"></div></article>
+      </div>
+      <article><h3>Recent held-out observations</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>High</th><th>Low</th><th>Rain today</th><th>Next day</th></tr></thead><tbody id="sampleRows"></tbody></table></div></article>
+    </section>
+
+    <section id="research" class="page-section">
+      <div class="research-intro"><p class="eyebrow">EVIDENCE, WITHOUT THE JARGON</p><h2>How well did the models work?</h2><p>The result below compares validation performance. The historical weather test is separate.</p></div>
+      <div class="grid research-grid">
+        <article><h3>Validation model comparison</h3><canvas id="metricChart"></canvas></article>
+        <article><h3>Winning classifier</h3><div id="selected-model"></div></article>
+      </div>
+      <article><h3>Plain-English model review</h3><div class="table-wrap"><table><thead><tr><th>Model</th><th>Correct overall</th><th>Rain found</th><th>Rain precision</th><th>Rain F1</th></tr></thead><tbody id="modelRows"></tbody></table></div></article>
+      <article><h3>How to read the confusion matrix</h3><p>Each matrix compares predictions with the recorded next-day outcome. It shows correct dry predictions, false rain alerts, missed rain and correctly found rain.</p><div class="confusion-grid" id="confusion-grid"></div></article>
+      <details><summary>How was each model trained?</summary><div id="algorithm-details"></div></details>
+      <details><summary>Read the validation and test definitions</summary><p><strong>Validation</strong> helped choose the model before the test set was used. <strong>Test</strong> is the final held-out check. The displayed test result is available only for the winning Gaussian Naive Bayes classifier.</p></details>
+    </section>
+
+    <section id="about" class="page-section">
+      <div class="about-hero"><p class="eyebrow">ABOUT RAINSENSE AI</p><h2>One research question:<br>did rain come the next day?</h2><p>We pair a full year of current-weather observations with the following day's NOAA record.</p></div>
+      <div class="story-grid">
+        <article><span>01</span><h3>Authentic source</h3><p>NOAA GHCN-Daily station PK000041640, with 69 years of Lahore coverage.</p></article>
+        <article><span>02</span><h3>Clear target</h3><p>Rain means at least 0.1 mm on the next calendar day; missing observations are excluded.</p></article>
+        <article><span>03</span><h3>Honest limits</h3><p>This is an academic historical-weather classifier, not an operational forecast.</p></article>
+      </div>
       <div class="grid two">
-        <article><h3>Methodology</h3><ul><li>NOAA GHCN-Daily fixed-width data</li><li>Next-calendar-day binary target</li><li>Chronological 70/15/15 split</li><li>Rainfall positive class</li><li>Validation rainfall F1 selection</li></ul></article>
-        <article><h3>Sources</h3><p>NOAA station PK000041640. Dataset DOI <a href="https://doi.org/10.7289/V5D21VHZ" target="_blank" rel="noopener">10.7289/V5D21VHZ</a>.</p><p><a href="/static/" target="_blank" rel="noopener">Static assets</a> · <a href="/api/evaluation" target="_blank" rel="noopener">Evaluation API</a></p></article>
+        <article><h3>How the data was prepared</h3><p>Temperature, temperature range and today's rainfall come from the observation day. Seasonal position is encoded from the calendar date. No future weather is used as input.</p></article>
+        <article><h3>Source and reproducibility</h3><p>NOAA GHCN-Daily dataset DOI <a href="https://doi.org/10.7289/V5D21VHZ" target="_blank" rel="noopener">10.7289/V5D21VHZ</a>.</p><p><a href="https://github.com/SehrishMajeed/rainsense-ai" target="_blank" rel="noopener">View the GitHub repository</a></p></article>
       </div>
     </section>
   </main>

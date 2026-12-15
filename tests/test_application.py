@@ -31,6 +31,15 @@ def test_api_routes():
     assert client.get("/").status_code == 200
 
 
+def test_runtime_model_choices():
+    client = APP.test_client()
+    response = client.get("/api/models")
+    assert response.status_code == 200
+    available = response.get_json()["available"]
+    assert "Gaussian Naive Bayes" in available
+    assert "Decision Tree" not in available
+
+
 def test_real_manual_prediction():
     client = APP.test_client()
     payload = {

@@ -99,7 +99,11 @@ def test_samples():
 def models():
     results = load_json(ROOT / "results" / "model_results.json")
     return jsonify({
-        "available": list(MODEL_FILES),
+        "available": [
+            "Gaussian Naive Bayes",
+            "Support Vector Machine",
+            "Multi-Layer Perceptron",
+        ],
         "selected": results["best_model"]["name"],
         "features": FEATURES,
         "partition_sizes": results["dataset"],
@@ -139,7 +143,13 @@ def predict():
     values, error = validate_payload(payload)
     if error:
         return jsonify(error), 400
-    model = joblib.load(ROOT / "models" / MODEL_FILES[model_name])
+    try:
+        model = joblib.load(ROOT / "models" / MODEL_FILES[model_name])
+    except (OSError, TypeError, ValueError) as error:
+        return jsonify({
+            "error": "This trained model is unavailable in the current runtime.",
+            "detail": str(error),
+        }), 503
     frame = pd.DataFrame([values], columns=FEATURES).to_numpy()
     prediction = int(model.predict(frame)[0])
     probability = float(model.predict_proba(frame)[0][1])
@@ -167,7 +177,13 @@ def predict_test():
     sample = data.iloc[test_start + test_index]
     if model_name not in MODEL_FILES:
         return jsonify({"error": "Unknown model"}), 400
-    model = joblib.load(ROOT / "models" / MODEL_FILES[model_name])
+    try:
+        model = joblib.load(ROOT / "models" / MODEL_FILES[model_name])
+    except (OSError, TypeError, ValueError) as error:
+        return jsonify({
+            "error": "This trained model is unavailable in the current runtime.",
+            "detail": str(error),
+        }), 503
     frame = pd.DataFrame([[sample[name] for name in FEATURES]], columns=FEATURES).to_numpy()
     prediction = int(model.predict(frame)[0])
     probability = float(model.predict_proba(frame)[0][1])
